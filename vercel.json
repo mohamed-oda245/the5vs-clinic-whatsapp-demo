@@ -1,0 +1,22 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/chat.js": {
+      "maxDuration": 30,
+      "includeFiles": "public/index.html"
+    },
+    "api/whatsapp.js": {
+      "maxDuration": 30
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/demo",
+      "destination": "/api/chat?page=1&slug=default"
+    },
+    {
+      "source": "/demo/:slug",
+      "destination": "/api/chat?page=1&slug=:slug"
+    }
+  ]
+}

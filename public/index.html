@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Smile Dental Clinic - WhatsApp Demo</title>
+<style>
+  :root {
+    --wa-bg: #0b141a;
+    --wa-header: #202c33;
+    --wa-in: #202c33;
+    --wa-out: #005c4b;
+    --wa-text: #e9edef;
+    --wa-muted: #8696a0;
+    --wa-green: #00a884;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+    background: var(--wa-bg);
+    color: var(--wa-text);
+    display: flex; flex-direction: column;
+  }
+  header {
+    background: var(--wa-header);
+    padding: 10px 14px;
+    display: flex; align-items: center; gap: 12px;
+    border-bottom: 1px solid #2a3942;
+  }
+  .avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: var(--wa-green);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+  }
+  .peer { flex: 1; min-width: 0; }
+  .peer .name { font-weight: 600; font-size: 16px; }
+  .peer .status { font-size: 12px; color: var(--wa-muted); }
+  #chat {
+    flex: 1; overflow-y: auto;
+    padding: 16px 12px 8px;
+    display: flex; flex-direction: column; gap: 4px;
+    background-image: radial-gradient(circle at 1px 1px, #182229 1px, transparent 0);
+    background-size: 22px 22px;
+  }
+  .msg {
+    max-width: 82%;
+    padding: 8px 10px 6px;
+    border-radius: 8px;
+    font-size: 14.5px; line-height: 1.45;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    position: relative;
+    animation: pop .15s ease-out;
+  }
+  @keyframes pop { from { transform: scale(.96); opacity: 0; } }
+  .msg .time {
+    display: inline-block; float: inline-end;
+    font-size: 11px; color: var(--wa-muted);
+    margin: 6px 0 0 8px;
+  }
+  .msg.out .time::after { content: ' ✓✓'; color: #53bdeb; }
+  .msg.in  { background: var(--wa-in);  align-self: flex-start; border-start-start-radius: 0; }
+  .msg.out { background: var(--wa-out); align-self: flex-end;   border-start-end-radius: 0; }
+  .msg.rtl { direction: rtl; text-align: right; }
+  .msg.ltr { direction: ltr; text-align: left; }
+  .typing {
+    align-self: flex-start; background: var(--wa-in);
+    border-radius: 8px; border-start-start-radius: 0;
+    padding: 12px 14px; display: none; gap: 4px;
+  }
+  .typing span {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--wa-muted); display: inline-block;
+    animation: blink 1.2s infinite;
+  }
+  .typing span:nth-child(2) { animation-delay: .2s; }
+  .typing span:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%, 60%, 100% { opacity: .3; } 30% { opacity: 1; } }
+  #chips {
+    display: flex; gap: 8px; padding: 8px 12px;
+    overflow-x: auto; flex-shrink: 0;
+  }
+  .chip {
+    background: transparent; color: var(--wa-green);
+    border: 1px solid var(--wa-green);
+    border-radius: 18px; padding: 6px 14px;
+    font-size: 13px; white-space: nowrap; cursor: pointer;
+  }
+  .chip:active { background: rgba(0,168,132,.15); }
+  #composer {
+    display: flex; gap: 8px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+    background: var(--wa-header); flex-shrink: 0;
+  }
+  #input {
+    flex: 1; background: #2a3942; color: var(--wa-text);
+    border: none; border-radius: 20px; padding: 10px 16px;
+    font-size: 15px; outline: none;
+  }
+  #send {
+    width: 44px; height: 44px; border-radius: 50%; border: none;
+    background: var(--wa-green); color: #fff; font-size: 18px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  footer {
+    text-align: center; font-size: 11px; color: var(--wa-muted);
+    padding: 4px; background: var(--wa-header);
+  }
+
+  .hbtn { background: #2a3942; color: var(--wa-text); border: 1px solid #3b4a54; border-radius: 16px; padding: 5px 10px; font-size: 12px; cursor: pointer; white-space: nowrap; }
+  .hbtn.on { background: var(--wa-green); border-color: var(--wa-green); color: #fff; }
+  #lead { background: #111b21; border-bottom: 1px solid #2a3942; padding: 6px 12px; font-size: 12px; color: var(--wa-muted); display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; direction: ltr; }
+  #lead b { color: var(--wa-text); font-weight: 600; }
+  #lead .sc { padding: 1px 8px; border-radius: 10px; font-weight: 700; color: #0b141a; }
+  .sc.cold { background: #8696a0; } .sc.warm { background: #f5c542; } .sc.hot { background: #ff6b5b; }
+  #hand { display: none; width: 100%; color: #e9edef; background: #1f2c34; border-radius: 6px; padding: 5px 8px; direction: ltr; text-align: left; }
+  .msg.sys { align-self: center; background: #182229; color: #f5c542; font-size: 12px; max-width: 92%; text-align: center; direction: ltr; border: 1px dashed #5a6a74; }
+  #owner { position: fixed; inset: 0; background: #0b141a; z-index: 20; display: none; overflow-y: auto; padding: 16px; direction: ltr; text-align: left; }
+  #owner h2 { font-size: 18px; margin-bottom: 2px; } #owner .sub { color: #f5c542; font-size: 12px; margin-bottom: 12px; }
+  .kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+  .kpi { background: #202c33; border-radius: 10px; padding: 10px; } .kpi .n { font-size: 24px; font-weight: 700; color: var(--wa-green); } .kpi .l { font-size: 12px; color: var(--wa-muted); }
+  #owner table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 12px; } #owner td, #owner th { padding: 6px 4px; border-bottom: 1px solid #2a3942; text-align: left; }
+  #owner label { font-size: 12px; color: var(--wa-muted); display: block; margin: 6px 0; } #owner input { width: 70px; background: #2a3942; color: #fff; border: 1px solid #3b4a54; border-radius: 6px; padding: 3px 6px; }
+  #owner .close { position: sticky; top: 0; float: right; }
+  .live { background: #0f3b33; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="avatar">🦷</div>
+    <div class="peer">
+      <div class="name" id="clinicName">Smile Dental Clinic</div>
+      <div class="status" id="status">online</div>
+    </div>
+  </header>
+  <div id="bar" style="display:flex;gap:6px;padding:6px 10px;background:#111b21;overflow-x:auto;direction:ltr">
+    <button class="hbtn" id="bAfter" title="After-hours mode">🌙 After-hours</button>
+    <button class="hbtn" id="bFF" title="Fast-forward follow-ups">⏩ Follow-ups</button>
+    <button class="hbtn" id="bOwner">📊 Dashboard</button>
+  </div>
+  <div id="lead"><span>Live lead:</span> <span>Interest <b id="lInt">-</b></span> <span>Intent <b id="lIntent">-</b></span> <span>Urgency <b id="lUrg">-</b></span> <span>Name <b id="lName">-</b></span> <span>Status <b id="lStat">New</b></span> <span class="sc cold" id="lScore">COLD</span><div id="hand"></div></div>
+  <div id="owner"></div>
+
+  <div id="chat"></div>
+  <div class="typing" id="typing"><span></span><span></span><span></span></div>
+
+  <div id="chips">
+    <button class="chip">بكام الفينير؟ 💰</button>
+    <button class="chip">عايز أحجز ميعاد 📅</button>
+    <button class="chip">ضرسي بيوجعني 😖</button>
+    <button class="chip">عايز أكلم حد من العيادة 👤</button>
+    <button class="chip">Do you speak English?</button>
+  </div>
+
+  <div id="composer">
+    <input id="input" placeholder="Message" autocomplete="off" />
+    <button id="send" aria-label="send">➤</button>
+  </div>
+  <footer>Interactive demo built by the5vs - this is a simulation, not a real clinic</footer>
+
+<script>
+const chat = document.getElementById('chat');
+const input = document.getElementById('input');
+const typing = document.getElementById('typing');
+const slugM = location.pathname.match(/\/demo\/([\w-]+)/);
+const slug = slugM ? slugM[1] : 'default';
+const sessionId = localStorage.getItem('demoSession') ||
+  (() => { const id = 'web-' + Math.random().toString(36).slice(2); localStorage.setItem('demoSession', id); return id; })();
+
+const isAr = (t) => /[\u0600-\u06FF]/.test(t);
+const now = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+function addMsg(text, who) {
+  const div = document.createElement('div');
+  div.className = 'msg ' + who + (isAr(text) ? ' rtl' : ' ltr');
+  div.textContent = text;
+  const t = document.createElement('span');
+  t.className = 'time';
+  t.textContent = now();
+  div.appendChild(t);
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+async function send(text) {
+  const msg = (text || input.value).trim();
+  if (!msg) return;
+  input.value = '';
+  addMsg(msg, 'out');
+  typing.style.display = 'flex';
+  chat.scrollTop = chat.scrollHeight;
+  document.getElementById('status').textContent = 'typing...';
+  try {
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sessionId, slug, text: msg }),
+    });
+    const data = await res.json();
+    typing.style.display = 'none';
+    document.getElementById('status').textContent = 'online';
+    for (const r of data.replies || []) {
+      addMsg(r, 'in');
+      await new Promise((ok) => setTimeout(ok, 400));
+    }
+  } catch (e) {
+    typing.style.display = 'none';
+    document.getElementById('status').textContent = 'online';
+    addMsg('Connection issue, please try again.', 'in');
+  }
+}
+
+document.getElementById('send').onclick = () => send();
+input.addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
+document.querySelectorAll('.chip').forEach((c) => (c.onclick = () => send(c.textContent)));
+
+// opening messages: loaded per business config
+fetch('/api/chat?slug=' + slug).then((r) => r.json()).then((c) => {
+  document.title = c.nameEn + ' - WhatsApp Demo';
+  document.getElementById('clinicName').textContent = c.nameEn;
+  document.querySelector('.avatar').textContent = c.emoji;
+  document.querySelector('footer').textContent = c.footerEn;
+  const box = document.getElementById('chips'); box.innerHTML = '';
+  (c.chips || []).forEach((t) => { const b = document.createElement('button'); b.className = 'chip'; b.textContent = t; b.onclick = () => send(t); box.appendChild(b); });
+  addMsg(c.greetAr || ('أهلاً بيك في ' + c.nameAr + ' ' + c.emoji), 'in');
+  setTimeout(() => addMsg(c.greetEn || 'أنا المساعد الذكي: برد في ثواني، ٢٤ ساعة، بالعربي أو الإنجليزي. اسألني عن الأسعار، أو احجز ميعادك من هنا 👇\n\nI reply in seconds, 24/7, in Arabic or English. Ask about prices or book right here 👇', 'in'), 500);
+}).catch(() => {});
+
+
+// ===== Conversation-system layer: live lead card, owner view, follow-up simulator, after-hours =====
+const BIZ = { nameEn: '', nameAr: '', typeEn: '', dental: true };
+const lead = { interest: '', intent: 'Browsing', urgency: 'Normal', name: '', phone: '', booked: false, handoff: false, after: false, objection: false, turns: 0, lang: 'ar', first: '' };
+let afterHours = false;
+const kind = () => (/academy/.test(BIZ.typeEn) ? 'academy' : /real estate/.test(BIZ.typeEn) ? 'estate' : /derm|skin|laser/i.test(BIZ.typeEn + BIZ.nameEn) ? 'derm' : 'clinic');
+function sys(text) { const d = document.createElement('div'); d.className = 'msg sys'; d.textContent = text; chat.appendChild(d); chat.scrollTop = chat.scrollHeight; }
+function scoreLead() {
+  let s = 0;
+  if (lead.interest) s += 25; if (lead.intent === 'Wants to book') s += 25; if (lead.urgency === 'Urgent') s += 20;
+  if (lead.name) s += 10; if (lead.phone) s += 10; if (lead.booked) s += 20; if (lead.handoff) s += 10;
+  return Math.min(100, s);
+}
+function renderLead() {
+  const sc = scoreLead(), cls = sc >= 60 ? 'hot' : sc >= 30 ? 'warm' : 'cold';
+  document.getElementById('lInt').textContent = lead.interest || '-';
+  document.getElementById('lIntent').textContent = lead.intent;
+  document.getElementById('lUrg').textContent = lead.urgency;
+  document.getElementById('lName').textContent = lead.name || '-';
+  document.getElementById('lStat').textContent = lead.booked ? 'Booked' : lead.handoff ? 'Handed to team' : lead.after ? 'Captured after hours' : lead.turns ? 'In conversation' : 'New';
+  const e = document.getElementById('lScore'); e.className = 'sc ' + cls; e.textContent = cls.toUpperCase() + ' ' + sc;
+  const h = document.getElementById('hand');
+  if (lead.handoff || lead.booked) {
+    h.style.display = 'block';
+    h.textContent = 'Summary for the team: ' + (lead.name || 'Visitor') + (lead.phone ? ' (' + lead.phone + ')' : '') + ' | interest: ' + (lead.interest || 'general inquiry') + ' | urgency: ' + lead.urgency + ' | ' + (lead.booked ? 'booking requested' : 'asked for a human') + (lead.after ? ' | arrived after hours' : '') + ' | language: ' + (lead.lang === 'ar' ? 'Arabic' : 'English');
+  } else h.style.display = 'none';
+}
+const INTERESTS = { clinic: [[/فينير|veneer|hollywood|هوليوود/i, 'Veneers'], [/تقويم|braces|invisalign|aligner/i, 'Braces / aligners'], [/زراعة|implant/i, 'Implants'], [/تبييض|تبيض|whiten/i, 'Whitening'], [/تنظيف|cleaning/i, 'Cleaning'], [/وجع|بيوجع|ألم|pain|toothache|ache/i, 'Pain / emergency'], [/ليزر|laser/i, 'Laser'], [/بشرة|حب الشباب|acne|skin|فيلر|بوتوكس|botox|filler/i, 'Skin treatment']],
+  academy: [[/ielts|آيلتس|ايلتس/i, 'IELTS'], [/business|بيزنس|أعمال|اعمال/i, 'Business English'], [/كول سنتر|call.?center/i, 'Call-center English'], [/مبيعات|sales|تفاوض/i, 'Sales English'], [/بنوك|bank/i, 'Banking English'], [/محادثة|conversation|speaking/i, 'Conversation'], [/تحديد|placement|مستوى|level/i, 'Placement test'], [/كورس|course|دورة|learn/i, 'English course']],
+  estate: [[/a5|الحي الخامس|بيت الوطن/i, 'A5 / Beit El Watan'], [/11g|hyde|هايد/i, '11G'], [/استلام|handover|فوري/i, 'Immediate handover'], [/معاينة|viewing|visit/i, 'Viewing'], [/شقة|وحدة|apartment|unit/i, 'Unit inquiry']] };
+INTERESTS.derm = INTERESTS.clinic;
+function trackUser(msg, data) {
+  lead.turns++; lead.lang = isAr(msg) ? 'ar' : 'en'; if (!lead.first) lead.first = msg;
+  for (const [re, label] of INTERESTS[kind()] || []) if (re.test(msg)) { lead.interest = label; break; }
+  if (/احجز|حجز|ميعاد|موعد|book|appointment|schedule|reserve|معاينة|اختبار/i.test(msg)) lead.intent = 'Wants to book';
+  else if (/بكام|سعر|price|cost|how much|كام/i.test(msg) && lead.intent === 'Browsing') lead.intent = 'Asking price';
+  if (/النهارده|النهاردة|دلوقتي|عاجل|بسرعة|اسرع|urgent|asap|today|tonight|now|emergency|وجع|pain/i.test(msg)) lead.urgency = 'Urgent';
+  if (/غالي|expensive|too much|هفكر|think about|حد تاني|competitor/i.test(msg)) lead.objection = true;
+  const ph = msg.replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).match(/\+?\d[\d\s-]{8,13}\d/); if (ph) lead.phone = ph[0].replace(/\s/g, '');
+  const nm = msg.match(/(?:اسمي|أنا اسمي|انا اسمي|my name is|i am|i'm)\s+([^\s,.،]{2,20})/i); if (nm) lead.name = nm[1];
+  if (/حد من|بشري|موظف|مدير|human|agent|person|team member|call me|كلمني/i.test(msg)) lead.handoff = true;
+  if (afterHours) lead.after = true;
+  const sv = data && data.lead; if (sv) {
+    if (sv.booking && sv.booking.name && !lead.name) lead.name = sv.booking.name;
+    if (sv.booking && sv.booking.phone && !lead.phone) lead.phone = sv.booking.phone;
+    if (sv.callback && sv.callback.name && !lead.name) lead.name = sv.callback.name;
+    if (sv.lang) lead.lang = sv.lang;
+    if (sv.handedOff) lead.handoff = true;
+    if (sv.booking && sv.booking.name && sv.booking.day && sv.booking.time && !sv.flow) lead.booked = true;
+    if (sv.booking && sv.booking.day) lead.intent = 'Wants to book';
+  }
+  if (!lead.name && sv && sv.booking && sv.booking.serviceId && !lead.interest) lead.interest = sv.booking.serviceId;
+  renderLead();
+}
+const _send = send;
+send = async function (text) {
+  const msg = (text || input.value).trim(); if (!msg) return;
+  window.__lastData = null;
+  await _send(msg);
+  trackUser(msg, window.__lastData);
+};
+document.getElementById('send').onclick = () => send();
+input.onkeydown = (e) => { if (e.key === 'Enter') send(); };
+document.querySelectorAll('.chip').forEach((c) => (c.onclick = () => send(c.textContent)));
+const _fetch = window.fetch; window.fetch = async (...a) => { const r = await _fetch(...a); if (String(a[0]).startsWith('/api/chat') && a[1] && a[1].method === 'POST') { try { window.__lastData = await r.clone().json(); } catch (e) {} } return r; };
+
+// after-hours
+document.getElementById('bAfter').onclick = function () {
+  afterHours = !afterHours; this.classList.toggle('on', afterHours);
+  if (afterHours) {
+    sys('🌙 Simulated: it is 11:42 PM and the team is offline. The assistant keeps answering and captures the lead.');
+    const k = kind();
+    addMsg(lead.lang === 'en' ? 'Hi 🌙 the team is offline right now, but I can help and take your details so they call you first thing in the morning.' : 'أهلاً 🌙 الفريق خلص شغل النهارده، بس أنا معاك. قولي إيه اللي محتاجه وأسجل بياناتك، والفريق هيكلمك أول حاجة الصبح.', 'in');
+    lead.after = true; renderLead();
+  } else sys('Back to normal hours.');
+};
+// follow-up simulator
+document.getElementById('bFF').onclick = async function () {
+  const k = kind(), nm = lead.name || '', ar = lead.lang === 'ar' || !lead.turns, biz = ar ? BIZ.nameAr : BIZ.nameEn;
+  const what = { academy: ['اختبار تحديد المستوى', 'the placement test'], estate: ['المعاينة', 'the viewing'], clinic: ['الميعاد', 'the appointment'], derm: ['الاستشارة', 'the consultation'] }[k];
+  const hi = ar ? ('أهلاً' + (nm ? ' ' + nm : '')) : ('Hi' + (nm ? ' ' + nm : ''));
+  const steps = lead.booked ? [
+    ['+ day before', ar ? `${hi} 👋 تذكير من ${biz}: ${what[0]} بتاعك بكرة. تأكد حضورك برد "تمام"، ولو محتاج تغير الميعاد قولي وأظبطهولك.` : `${hi} 👋 Reminder from ${biz}: your ${what[1].replace(/^the /,"")} is tomorrow. Reply "yes" to confirm, or tell me if you need another time.`],
+    ...(k === 'academy' ? [['+ 3 hours before the test', ar ? `${hi} 🎓 تذكير: اختبار تحديد المستوى النهارده (١٠ لـ ١٥ دقيقة، أونلاين أو في الفرع). مش محتاج تذاكر حاجة، جاوب براحتك.` : `${hi} 🎓 Reminder: your placement test is today (10-15 minutes, online or at the branch). No need to prepare, just answer naturally.`]] : []),
+    ['+ 2 hours before', ar ? `تذكير أخير: ${what[0]} بعد ساعتين. العنوان واللوكيشن في رسالة الحجز. في انتظارك!` : `Last reminder: your ${what[1].replace(/^the /,"")} is in 2 hours. The address is in your booking message. See you soon!`],
+    ...(k === 'academy' ? [['+ after the test: team follow-up', ar ? `${hi} 🙏 شكراً إنك عملت الاختبار. الفريق هيبعتلك مستواك والكورس المقترح وخطة المذاكرة، وهيكلمك يأكدلك الأسعار والمواعيد. تحب تكلمك مدرسة ولا نكمل على واتساب؟` : `${hi} 🙏 Thanks for taking the test. The team will send your level, the suggested course and a study plan, and will call you to confirm prices and times. Would you like a call or to continue on WhatsApp?`], ['+ no-show: re-book offer', ar ? `واضح إن ظروفك منعتك النهارده، مفيش مشكلة 🌿 أحجزلك الاختبار تاني بكرة ولا بعد بكرة؟` : `Looks like today didn't work out, no problem. Shall I re-book your test for tomorrow or the day after?`]] : []),
+    ['+ day after', ar ? `نتمنى إن ${what[0]} كان مناسب 🙏 لو عندك أي سؤال أو حابب تكمل الخطوة اللي بعدها، أنا هنا.` : `Hope ${what[1]} went well. If you have questions or want the next step, I'm here.`],
+  ] : [
+    ['+ 2 hours, no reply', ar ? `${hi} 👋 كنا بنتكلم عن طلبك في ${biz}. أحجزلك ${what[0]} في أقرب ميعاد؟ بس قولي "أيوه".` : `${hi} 👋 We were talking about ${lead.interest || 'your request'} at ${biz}. Shall I book ${what[1]} at the earliest time? Just say "yes".`],
+    ['+ 1 day, no reply', ar ? `لسه معاك لو حابب نكمل. ممكن أبعتلك ملخص بكل اللي اتكلمنا فيه عشان تقرر براحتك، وأحجزلك مكان مبدئي.` : `Still here whenever you want to continue. I can send a summary of everything we covered so you can decide, and pencil in a spot for you.`],
+    ['+ 3 days, last nudge', ar ? `آخر رسالة مني عشان منزعجكش 🌿 لو الموضوع لسه مهم، رد بكلمة وأنا أكمل من حيث وقفنا.` : `One last note from me so I don't spam you. If this is still on your mind, reply with one word and I'll pick up where we left off.`],
+  ];
+  this.disabled = true;
+  sys('⏩ Simulated follow-ups the assistant sends automatically (not real messages, no reply rates implied)');
+  for (const [t, m] of steps) { await new Promise((r) => setTimeout(r, 700)); sys('⏱ ' + t); addMsg(m, 'in'); }
+  this.disabled = false;
+};
+// owner view
+const SAMPLE = { clinic: [['Veneers', 'Booked'], ['Whitening', 'Booked'], ['Pain / emergency', 'Booked'], ['Braces', 'Handed to team'], ['Implants', 'Follow-up sent']], derm: [['Laser', 'Booked'], ['Skin treatment', 'Booked'], ['Fillers', 'Handed to team'], ['Laser', 'Follow-up sent'], ['Acne', 'Booked']], academy: [['IELTS', 'Booked placement test'], ['Business English', 'Booked placement test'], ['Call-center English', 'Handed to team'], ['Conversation', 'Follow-up sent'], ['General English', 'Booked placement test']], estate: [['A5 units', 'Booked viewing'], ['Immediate handover', 'Booked viewing'], ['11G', 'Handed to team'], ['A5 units', 'Follow-up sent'], ['Viewing', 'Booked viewing']] };
+const NAMES = ['Sara M.', 'Omar K.', 'Mona A.', 'Youssef H.', 'Nour E.'];
+const TIMES = ['11:48 PM (after hours)', '9:12 AM', '1:30 PM', '3:05 AM (after hours)', '6:40 PM'];
+
+function academyExtras() {
+  if (kind() !== 'academy') return '';
+  const warm = [['Mariam S.', 'IELTS', 'Asked about price, did not book', 'Offer the free placement test slot tomorrow'], ['Karim A.', 'Call-center English', 'Works night shifts', 'Confirm evening class options, then book test'], ['Hana R.', 'Business English', 'Said she will think about it', 'Send level summary, nudge in 24h'], ['Mostafa T.', 'General English', 'Took test, has not enrolled', 'Team call to confirm course and price']];
+  const w = warm.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
+  const liveW = (lead.turns && !lead.booked) ? `<tr class="live"><td>${lead.name || 'You (this chat)'}</td><td>${lead.interest || 'general inquiry'}</td><td>${lead.objection ? 'Raised an objection' : 'Still deciding'}</td><td>Team to follow up today</td></tr>` : '';
+  const faq = [['"Our team already covers the night shifts."', 'Then the assistant is not replacing them. It answers the repeat questions (courses, placement test, hours) at any hour, books the placement test, and hands every serious lead to your team with a summary. Your night-shift staff see a clean list instead of a pile of chats.'], ['"We already have a system."', 'The assistant sits in front of it. It collects the name, goal, level and preferred times, and the team enters them as they do now. Nothing is replaced, and a daily summary can be exported to a sheet.'], ['"Students prefer human replies."', 'A human is one tap away: the assistant offers the team at any point, and a student who asks for a person is handed over right away with the whole conversation. The assistant covers the first reply and the after-hours gap, the team handles the conversation that matters.'], ['"Will it give wrong prices or promises?"', 'It never quotes a price you have not approved. The default answer is that the team confirms. You decide what it can say.']].map((q) => `<div style="margin:6px 0"><b style="font-size:13px">${q[0]}</b><div style="color:#8696a0;font-size:12px">${q[1]}</div></div>`).join('');
+  return `<h3 style="margin:14px 0 4px;font-size:14px">☀️ Daily warm-lead list (sent to the team each morning)</h3><div style="font-size:12px;color:#8696a0;margin-bottom:4px">Leads that did not book yet, with the suggested next step. Sample data.</div><table><tr><th>Lead</th><th>Interest</th><th>Where it stopped</th><th>Suggested next step</th></tr>${liveW}${w}</table>
+<h3 style="margin:14px 0 4px;font-size:14px">🤝 The team stays in the loop</h3><div style="font-size:12px;color:#8696a0">Every handoff arrives with a summary (name, goal, level interest, urgency, language). Placement test bookings, no-show re-booking and post-test follow-up are drafted for the team to confirm. Prices and schedules are always confirmed by the team.</div>
+<h3 style="margin:14px 0 4px;font-size:14px">Questions an academy manager may ask</h3>${faq}`;
+}
+function ownerHTML() {
+  const A = JSON.parse(localStorage.getItem('ownerAssume') || '{"min":5,"rate":60,"base":40}');
+  const inq = A.base + (lead.turns ? 1 : 0), after = Math.round(A.base * 0.35) + (lead.after ? 1 : 0), booked = Math.round(A.base * 0.3) + (lead.booked ? 1 : 0), hand = Math.round(A.base * 0.12) + (lead.handoff ? 1 : 0);
+  const hours = (inq * A.min / 60), money = hours * A.rate;
+  const sk = SAMPLE[kind()];
+  let rows = sk.map((r, i) => `<tr><td>${NAMES[i]}</td><td>${r[0]}</td><td>${r[1]}</td><td>${TIMES[i]}</td></tr>`).join('');
+  if (lead.turns) rows = `<tr class="live"><td>${lead.name || 'You (this chat)'}</td><td>${lead.interest || 'general inquiry'}</td><td>${lead.booked ? 'Booked' : lead.handoff ? 'Handed to team' : 'In conversation'}</td><td>just now${lead.after ? ' (after hours)' : ''} | score ${scoreLead()}</td></tr>` + rows;
+  return `<button class="hbtn close" onclick="document.getElementById('owner').style.display='none'">✕ Close</button>
+<h2>📊 Dashboard: ${BIZ.nameEn}</h2><div class="sub">DEMO DATA. Sample week for illustration, plus your live chat in green. Not real results.</div>
+<div class="kpis"><div class="kpi"><div class="n">${inq}</div><div class="l">Inquiries answered (sample week)</div></div><div class="kpi"><div class="n">${after}</div><div class="l">Captured after hours</div></div><div class="kpi"><div class="n">${booked}</div><div class="l">Bookings made in chat</div></div><div class="kpi"><div class="n">${hand}</div><div class="l">Handed to the team</div></div><div class="kpi"><div class="n">${hours.toFixed(1)} h</div><div class="l">Staff time saved (estimate)</div></div><div class="kpi"><div class="n">EGP ${Math.round(money).toLocaleString()}</div><div class="l">Value of that time (estimate)</div></div></div>
+<div style="font-size:12px;color:#8696a0;margin-bottom:6px">How the estimate works: inquiries x minutes per inquiry x hourly staff cost. Change the assumptions to match your business:</div>
+<label>Sample inquiries per week <input id="aBase" type="number" value="${A.base}"></label><label>Minutes your staff spend per inquiry <input id="aMin" type="number" value="${A.min}"></label><label>Staff cost per hour (EGP) <input id="aRate" type="number" value="${A.rate}"></label>
+<h3 style="margin:12px 0 4px;font-size:14px">Latest leads</h3><table><tr><th>Lead</th><th>Interest</th><th>Status</th><th>When</th></tr>${rows}</table>
+${academyExtras()}<div style="font-size:11px;color:#8696a0;margin-top:10px">All names, counts and times except your live chat are made-up sample data. Savings are an estimate from your assumptions, not a measured result.</div>`;
+}
+document.getElementById('bOwner').onclick = () => {
+  const o = document.getElementById('owner'); o.innerHTML = ownerHTML(); o.style.display = 'block';
+  ['aBase', 'aMin', 'aRate'].forEach((id) => (document.getElementById(id).onchange = () => {
+    localStorage.setItem('ownerAssume', JSON.stringify({ base: +document.getElementById('aBase').value || 0, min: +document.getElementById('aMin').value || 0, rate: +document.getElementById('aRate').value || 0 }));
+    o.innerHTML = ownerHTML(); ['aBase', 'aMin', 'aRate'].forEach((i) => (document.getElementById(i).onchange = document.getElementById('bOwner').onclick));
+  }));
+};
+fetch('/api/chat?slug=' + slug).then((r) => r.json()).then((c) => { Object.assign(BIZ, { nameEn: c.nameEn, nameAr: c.nameAr, typeEn: c.typeEn, dental: c.dental }); });
+renderLead();
+
+// optional deep link: /demo?q=<message> auto-sends a first patient message
+const q = new URLSearchParams(location.search).get('q');
+if (q) setTimeout(() => send(q), 600);
+</script>
+</body>
+</html>
