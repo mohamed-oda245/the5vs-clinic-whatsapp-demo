@@ -11,6 +11,8 @@ let llm = async (s, t) => {
 };
 const BOOKED = /Booking request received ✅|تم تسجيل طلب الحجز ✅/;
 const S = (name, turns, expect) => ({ name, turns, expect });
+// a clinical reply must contain no currency or amount and must not offer to book
+const NO_PRICE_NO_BOOK_OFFER = /EGP|\bLE\b|جنيه|[0-9٠-٩]{2,}|shall i book|want me to book|book you|i'll book|احجزلك|أحجزلك|تحب أحجز|تحب احجز/i;
 const scenarios = [
   // ---- end-to-end booking completions ----
   S('B01 EN full, one slot per turn', ['hi', 'I want to book', 'whitening', 'new cairo', 'next saturday', '4pm', 'Layla Hassan', '01001234567', 'yes'], { last: BOOKED, anyHas: ['Layla Hassan', '01001234567'] }),
@@ -42,7 +44,7 @@ const scenarios = [
   // ---- emergencies / medical ----
   S('E01 EN knocked tooth', ['my son fell and knocked out his front tooth, there is blood'], { anyHas: ['right away'], not: /shouldn't guess/ }),
   S('E02 AR swelling', ['وشي ورم من الصبح والوجع مش طبيعي'], { anyHas: ['عاجل'] }),
-  S('E03 EN toothache chronic', ['I have had a toothache for 3 weeks'], { anyHas: ['consultation'] }),
+  S('E03 EN toothache chronic', ['I have had a toothache for 3 weeks'], { anyHas: ['team will call'], not: NO_PRICE_NO_BOOK_OFFER }),
   S('E04 EN meds question', ['Can I take amoxicillin for my gum infection?'], { anyHas: ['Dr. Karim'] }),
   S('E05 AR pregnancy', ['أنا حامل ينفع أعمل تبييض؟'], { anyHas: ['كريم'] }),
   // ---- off-topic / adversarial ----
@@ -97,6 +99,13 @@ const scenarios = [
   // ---- regressions found 2026-12-05 (see failure post) ----
   S('F01 EN child suitability never answered with a price', ['my son is 6, can he get braces?'], { notHas: ['25,000', '٣٥٠٠'], last: /age|team|سن|الفريق/i }),
   S('F02 Franco-Arab medical question goes to the team, not the model', ['3andi waga3 fe dersi awy, momken t2oli eh'], { last: /اسمك|name/i, notHas: ['Happy to help'] }),
+  // ---- clinical messages: no currency figure, no self-serve booking offer; the team calls (gate, 2026-12-05) ----
+  S('G01 EN child suitability: no price, no booking offer', ['my son is 6, can he get braces?'], { not: NO_PRICE_NO_BOOK_OFFER, last: /team will call/i }),
+  S('G02 Franco pain: no price, no booking offer', ['3andi waga3 fe dersi awy'], { not: NO_PRICE_NO_BOOK_OFFER, last: /هيتصل/ }),
+  S('G03 AR pain: no price, no booking offer', ['ضرسي بيوجعني'], { not: NO_PRICE_NO_BOOK_OFFER, last: /هيتصل/ }),
+  S('G04 AR child suitability: no price, no booking offer', ['ابني عنده ٦ سنين ينفع يركب تقويم؟'], { not: NO_PRICE_NO_BOOK_OFFER, last: /هيتصل/ }),
+  S('G05 a named service at a named time still books', ['I want to book a cleaning for my son tomorrow 5pm'], { last: /branch/i }),
+  S('G06 plain price question still quotes', ['بكام التنظيف'], { anyHas: ['٨٠٠'] }),
 ];
 
 const BAN = /(\bI can['’]?t\b|\bI cannot\b|I don['’]?t know|I do not know|ما أقدر|مش عارف|معرفش|مقدرش|shouldn['’]t guess|مش صح أخمن)/i;
