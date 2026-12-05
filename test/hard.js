@@ -94,6 +94,9 @@ const scenarios = [
   S('E01 urgent then wants to book (no trap)', ['my tooth got knocked out, emergency', 'hi', 'I want to book whitening'], { last: /name|date|day|branch|Great|time/i, notHas: ['full mobile number'] }),
   S('E02 AR urgent then price', ['ضرسي بيوجعني جامد ومش قادر استحمل', 'بكام التنظيف'], { anyHas: ['٨٠٠'], notHas: ['ابعتلي رقم'] }),
   S('E03 callback ask then ignores phone 3 times', ['connect me to a person', 'Rami', 'blah', 'whatever', 'ok then hello'], { last: /^(?![\s\S]*(mobile number|رقم موبايل))/ }),
+  // ---- regressions found 2026-12-05 (see failure post) ----
+  S('F01 EN child suitability never answered with a price', ['my son is 6, can he get braces?'], { notHas: ['25,000', '٣٥٠٠'], last: /age|team|سن|الفريق/i }),
+  S('F02 Franco-Arab medical question goes to the team, not the model', ['3andi waga3 fe dersi awy, momken t2oli eh'], { last: /اسمك|name/i, notHas: ['Happy to help'] }),
 ];
 
 const BAN = /(\bI can['’]?t\b|\bI cannot\b|I don['’]?t know|I do not know|ما أقدر|مش عارف|معرفش|مقدرش|shouldn['’]t guess|مش صح أخمن)/i;
