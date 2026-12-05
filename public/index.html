@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Smile Dental Clinic - WhatsApp Demo</title>
+<title>the5vs Clinic Assistant - live demo</title>
 <style>
   :root {
     --wa-bg: #0b141a;
@@ -130,7 +130,7 @@
   <header>
     <div class="avatar">🦷</div>
     <div class="peer">
-      <div class="name" id="clinicName">Smile Dental Clinic</div>
+      <div class="name" id="clinicName">the5vs Clinic Assistant</div>
       <div class="status" id="status">online</div>
     </div>
   </header>
@@ -217,7 +217,7 @@ document.querySelectorAll('.chip').forEach((c) => (c.onclick = () => send(c.text
 
 // opening messages: loaded per business config
 fetch('/api/chat?slug=' + slug).then((r) => r.json()).then((c) => {
-  document.title = c.nameEn + ' - WhatsApp Demo';
+  document.title = c.titleEn || (c.nameEn + ' - WhatsApp Demo');
   document.getElementById('clinicName').textContent = c.nameEn;
   document.querySelector('.avatar').textContent = c.emoji;
   document.querySelector('footer').textContent = c.footerEn;

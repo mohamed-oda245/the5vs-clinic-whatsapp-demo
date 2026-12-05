@@ -60,7 +60,7 @@ module.exports = async function handler(req, res) {
   if (req.method === 'GET') {
     const slug = String((req.query && req.query.slug) || 'default');
     const c = getClinic(slug) || defaultClinic;
-    res.status(200).json({ nameAr: c.nameAr, nameEn: c.nameEn, emoji: c.emoji, chips: c.chips, footerEn: c.footerEn, typeEn: c.typeEn || '', dental: c.dental !== false, greetAr: c.greetAr || null, greetEn: c.greetEn || null });
+    res.status(200).json({ nameAr: c.nameAr, nameEn: c.nameEn, titleEn: c.titleEn || '', emoji: c.emoji, chips: c.chips, footerEn: c.footerEn, typeEn: c.typeEn || '', dental: c.dental !== false, greetAr: c.greetAr || null, greetEn: c.greetEn || null });
     return;
   }
   if (req.method !== 'POST') {
