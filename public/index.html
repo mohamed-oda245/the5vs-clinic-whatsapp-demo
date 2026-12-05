@@ -79,8 +79,12 @@
   .typing span:nth-child(3) { animation-delay: .4s; }
   @keyframes blink { 0%, 60%, 100% { opacity: .3; } 30% { opacity: 1; } }
   #chips {
-    display: flex; gap: 8px; padding: 8px 12px;
-    overflow-x: auto; flex-shrink: 0;
+    display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px;
+    overflow: hidden; flex-shrink: 0; justify-content: flex-end;
+  }
+  @media (max-width: 480px) {
+    #chips { gap: 5px; padding: 6px 8px; }
+    .chip { font-size: 12px; padding: 5px 10px; }
   }
   .chip {
     background: transparent; color: var(--wa-green);
