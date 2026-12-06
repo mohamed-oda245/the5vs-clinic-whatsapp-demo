@@ -6,7 +6,7 @@ Live demo: https://the5vs-demo-bot.vercel.app/demo
 
 ## What a conversation looks like
 
-A real run of this code, in Arabic, with no API key (the reference number is generated per booking):
+A run of this code, verbatim, in Arabic, with no API key (the reference number is generated per booking):
 
 ```
 you  بكام التبييض؟
