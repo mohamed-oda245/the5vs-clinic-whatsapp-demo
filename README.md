@@ -4,6 +4,39 @@ A simulation of a WhatsApp assistant for a dental clinic, in Egyptian Arabic, Fr
 
 Live demo: https://the5vs-demo-bot.vercel.app/demo
 
+## What a conversation looks like
+
+A real run of this code, in Arabic, with no API key (the reference number is generated per booking):
+
+```
+you  بكام التبييض؟
+bot  تبييض الأسنان: ٣٥٠٠ جنيه. لو حابب تحجز، قولي "احجز" وأنا أظبطلك ميعاد.
+
+you  عايز أحجز تبييض
+bot  عندنا فرعين، أنهي واحد أقربلك؟
+     1️⃣ مدينة نصر - ٢٥ شارع عباس العقاد
+     2️⃣ التجمع الخامس - شارع التسعين الشمالي
+
+you  مدينة نصر
+bot  تحب الميعاد يبقى أنهي يوم؟
+
+you  بكره الساعة ٥، اسمي سارة، ٠١٠٠١٢٣٤٥٦٧
+bot  أكدلي الحجز لو سمحت:
+     👤 سارة (01001234567)
+     🦷 تبييض الأسنان
+     📍 مدينة نصر - ٢٥ شارع عباس العقاد
+     📅 بكره - الساعه 5
+     صح كده؟ (قولي "أيوه" للتأكيد، أو قولي إيه اللي يتغير)
+
+you  أيوه
+bot  تم تسجيل طلب الحجز ✅
+     رقم الطلب: DC-5977
+     سارة، تبييض الأسنان بكره الساعه 5
+     فريقنا هيتصل بيك على 01001234567 للتأكيد قبل الميعاد.
+```
+
+Five turns, no key, no model: a price from the clinic's own list, a branch and a day the patient chose, and a request with a reference that the team confirms by phone. Ask a clinical question in the same conversation and it stops quoting prices and takes a name for a callback instead.
+
 ## What it does
 
 - Answers price questions from one fixed price list. The prices are demo numbers, not a real clinic's.
