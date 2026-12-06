@@ -1,0 +1,56 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+
+      - name: Conversation suite (test/hard.js)
+        run: node test/hard.js local
+
+      - name: Slot inventory (test/slots.js)
+        run: node test/slots.js
+
+      - name: Task evaluation and cost (test/eval.js)
+        run: node test/eval.js
+
+      - name: Start the demo server
+        run: |
+          node server.js > server.log 2>&1 &
+          echo $! > server.pid
+          for i in $(seq 1 30); do
+            if curl -fsS "http://localhost:3000/api/chat" > /dev/null; then
+              echo "server up after ${i}s"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "server did not start; log follows"
+          cat server.log
+          exit 1
+
+      - name: HTTP suite (test/matrix.js)
+        run: node test/matrix.js http://localhost:3000
+
+      - name: Stop the demo server
+        if: always()
+        run: |
+          if [ -f server.pid ]; then kill "$(cat server.pid)" 2>/dev/null || true; fi
+          cat server.log || true
