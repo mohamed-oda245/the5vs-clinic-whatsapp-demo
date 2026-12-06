@@ -12,6 +12,7 @@ Live demo: https://the5vs-demo-bot.vercel.app/demo
 - Urgent or medical messages get a safe reply (come in now, go to emergency care if breathing or swallowing is affected) and the lead is flagged for the team. It never gives medical advice.
 - An age or suitability question ("my son is 6, can he get braces?") never gets a price and never offers to book: it asks for a name and number and the team calls back. Same for pain and anything clinical, in Arabic, English or Franco-Arab.
 - A request for a human starts a callback flow (name, phone, reference number).
+- Refuses a request for a slot with no places left: the reply says the slot filled up, lists the times still free that day, and offers the waiting list. When someone cancels, the freed slot goes to the first person waiting as an offer that expires in ten minutes.
 - A lead panel on the page shows interest, intent, urgency, name, status and language.
 
 ## What it does not do
@@ -44,12 +45,29 @@ node test/matrix.js http://localhost:3000   # 82 scenarios, 82 passing
 
 Both counts are from runs on Node 22 with no LLM key set. `node test/matrix.js` with no argument points at the live deployment, so the local run above passes the URL explicitly; the deployment is the same code, but a red run there can be the network rather than the bot.
 
+Every number above and below comes from a suite you can run yourself, on Node 22, with no API key:
+
+```
+node test/slots.js                   # 15 checks: capacity, the lost race, the waiting list, offers
+node test/eval.js                    # 9 tasks: did the job get done, and what did it cost
+```
+
+`test/slots.js` proves the write behind a reference can fail: a slot has a capacity, two attempts on the last place leave exactly one winner, a cancellation frees the seat, and the whole path runs again through the engine. `test/eval.js` scores outcomes rather than wording: a price question returns the price, a booking ends in a reference, a full slot is refused instead of recorded, a freed slot reaches the waiting patient, a clinical question never quotes a price, a cancellation is logged. It also prints the cost of a conversation (below).
+
 These are our own scripted scenarios, not independent testing.
+
+## What a conversation costs
+
+`node test/eval.js` counts every turn it sends, how many of those reach the optional model, and the characters in and out (tokens estimated at four characters each). Last run: 28 turns across 9 tasks, 1 turn reached the model, about 26 tokens, which is $0.00000043 per task at $0.15 per million tokens, or about $0.0004 per 1,000 conversations. Set `LLM_PRICE_PER_MTOK` to the rate of whatever model you configure and the same command prints that rate applied to the measured tokens.
+
+With no API key nothing reaches a model at all, so the measured cost is zero and the scripted replies carry the conversation. The number that matters is the 1-in-28 share: that is how often a real deployment would pay anything.
 
 ## Layout
 
 - `lib/engine.js`: conversation logic (intents, booking, callbacks, franco normalisation)
 - `lib/clinic.js`: the fictional clinic's services, prices and hours
+- `lib/slots.js`: slot inventory (capacity, the hold, the waiting list, expiring offers)
+- `lib/meter.js`: counts turns, model calls and tokens, and prices a conversation
 - `api/chat.js`: web chat endpoint; `api/whatsapp.js`: WhatsApp Cloud API webhook (unused in the demo)
 - `public/index.html`: the chat page and lead panel
 
