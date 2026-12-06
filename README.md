@@ -10,6 +10,7 @@ Live demo: https://the5vs-demo-bot.vercel.app/demo
 - Takes a booking step by step: service, branch, day, time, name, phone. It then records a booking request with a reference number (for example DC-1642) and says the clinic team will call to confirm.
 - Reads Egyptian Arabic, English, and common Franco words (3ayez, a7gez, bekam, bokra, el 3asr and similar).
 - Urgent or medical messages get a safe reply (come in now, go to emergency care if breathing or swallowing is affected) and the lead is flagged for the team. It never gives medical advice.
+- An age or suitability question ("my son is 6, can he get braces?") never gets a price and never offers to book: it asks for a name and number and the team calls back. Same for pain and anything clinical, in Arabic, English or Franco-Arab.
 - A request for a human starts a callback flow (name, phone, reference number).
 - A lead panel on the page shows interest, intent, urgency, name, status and language.
 
@@ -36,11 +37,14 @@ Optional: copy `.env.example` to `.env` and add a free Groq key to enable the LL
 Run from this folder:
 
 ```
-node test/hard.js      # 75 scenarios, 75 passing at last run
-node test/matrix.js    # 82 scenarios, 82 passing at last run
+node test/hard.js local              # 83 scenarios, 83 passing
+node server.js                       # in another terminal, then:
+node test/matrix.js http://localhost:3000   # 82 scenarios, 82 passing
 ```
 
-These are our own scripted scenarios, not independent testing. On one run the matrix suite showed 81 of 82 and passed 82 of 82 on rerun, so one scenario is not fully stable.
+Both counts are from runs on Node 22 with no LLM key set. `node test/matrix.js` with no argument points at the live deployment, so the local run above passes the URL explicitly; the deployment is the same code, but a red run there can be the network rather than the bot.
+
+These are our own scripted scenarios, not independent testing.
 
 ## Layout
 
