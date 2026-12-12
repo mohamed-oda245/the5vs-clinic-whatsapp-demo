@@ -85,7 +85,8 @@ module.exports = async function handler(req, res) {
     }
     const obj = objection(text, c0 || defaultClinic, session);
     if (obj) { res.status(200).json({ replies: obj, lead: leadOf(session) }); return; }
-    let { replies } = await withClinic(slug, () => handleMessage(session, text, llmReply));
+    const source = String(body.source || '');
+    let { replies } = await withClinic(slug, () => handleMessage(session, text, llmReply, { source }));
     const cc = getClinic(slug);
     if (cc && cc.subs) replies = replies.map(applySubs);
     res.status(200).json({ replies, lead: leadOf(session) });
