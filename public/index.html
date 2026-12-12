@@ -187,7 +187,7 @@ function addMsg(text, who) {
   chat.scrollTop = chat.scrollHeight;
 }
 
-async function send(text) {
+async function send(text, source) {
   const msg = (text || input.value).trim();
   if (!msg) return;
   input.value = '';
@@ -199,7 +199,7 @@ async function send(text) {
     const res = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sessionId, slug, text: msg }),
+      body: JSON.stringify({ sessionId, slug, text: msg, source: source || 'typed' }),
     });
     const data = await res.json();
     typing.style.display = 'none';
@@ -217,7 +217,8 @@ async function send(text) {
 
 document.getElementById('send').onclick = () => send();
 input.addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
-document.querySelectorAll('.chip').forEach((c) => (c.onclick = () => send(c.textContent)));
+// A tapped chip is a button label: mark it so the engine never files it as a name or number.
+document.querySelectorAll('.chip').forEach((c) => (c.onclick = () => send(c.textContent, 'chip')));
 
 // opening messages: loaded per business config
 fetch('/api/chat?slug=' + slug).then((r) => r.json()).then((c) => {
@@ -226,7 +227,7 @@ fetch('/api/chat?slug=' + slug).then((r) => r.json()).then((c) => {
   document.querySelector('.avatar').textContent = c.emoji;
   document.querySelector('footer').textContent = c.footerEn;
   const box = document.getElementById('chips'); box.innerHTML = '';
-  (c.chips || []).forEach((t) => { const b = document.createElement('button'); b.className = 'chip'; b.textContent = t; b.onclick = () => send(t); box.appendChild(b); });
+  (c.chips || []).forEach((t) => { const b = document.createElement('button'); b.className = 'chip'; b.textContent = t; b.onclick = () => send(t, 'chip'); box.appendChild(b); });
   addMsg(c.greetAr || ('أهلاً بيك في ' + c.nameAr + ' ' + c.emoji), 'in');
   setTimeout(() => addMsg(c.greetEn || 'أنا المساعد الذكي: برد في ثواني، ٢٤ ساعة، بالعربي أو الإنجليزي. اسألني عن الأسعار، أو احجز ميعادك من هنا 👇\n\nI reply in seconds, 24/7, in Arabic or English. Ask about prices or book right here 👇', 'in'), 500);
 }).catch(() => {});
@@ -294,7 +295,8 @@ send = async function (text) {
 };
 document.getElementById('send').onclick = () => send();
 input.onkeydown = (e) => { if (e.key === 'Enter') send(); };
-document.querySelectorAll('.chip').forEach((c) => (c.onclick = () => send(c.textContent)));
+// A tapped chip is a button label: mark it so the engine never files it as a name or number.
+document.querySelectorAll('.chip').forEach((c) => (c.onclick = () => send(c.textContent, 'chip')));
 const _fetch = window.fetch; window.fetch = async (...a) => { const r = await _fetch(...a); if (String(a[0]).startsWith('/api/chat') && a[1] && a[1].method === 'POST') { try { window.__lastData = await r.clone().json(); } catch (e) {} } return r; };
 
 // after-hours
