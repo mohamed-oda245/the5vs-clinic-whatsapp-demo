@@ -553,12 +553,17 @@ function connect(minimal) {
       if (!gotSetup && !minimal) {
         try { ws = null; connect(true).catch(() => {}); return; } catch (e) {}
       }
-      if (!gotSetup && authParam === 'key') {
-        /* the session never came up on a key the caller pasted: say so plainly */
+      if (!gotSetup) {
+        /* no session ever came up: say what failed and offer the key panel */
         inCall = false;
         endUi();
-        setStatus('المفتاح مش صح أو مش مفعّل. افتح aistudio.google.com/apikey، اعمل مفتاح جديد، والزقه هنا تاني.', 'err');
-        showSetup('المفتاح اللي اتلصق مش شغال. جرب مفتاح تاني.');
+        if (authParam === 'key') {
+          setStatus('المفتاح مش صح أو مش مفعّل. افتح aistudio.google.com/apikey، اعمل مفتاح جديد، والزقه هنا تاني.', 'err');
+          showSetup('المفتاح اللي اتلصق مش شغال. جرب مفتاح تاني.');
+        } else {
+          setStatus('المكالمة ما فتحتش: السيرفر مش قادر يفتح جلسة صوت من غير مفتاح. الزق مفتاحك هنا مرة واحدة.', 'err');
+          showSetup('الجلسة ما فتحتش من السيرفر. الزق مفتاح Gemini هنا عشان المكالمة تشتغل.');
+        }
         return;
       }
       inCall = false;
