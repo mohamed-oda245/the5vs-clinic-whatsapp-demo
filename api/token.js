@@ -20,6 +20,9 @@ module.exports = async function handler(req, res) {
     return;
   }
   const now = Date.now();
+  /* No liveConnectConstraints: locking the session config made the Live API
+     answer "Permission denied on the service". The token stays single-use and
+     short-lived, which is the part that matters. */
   const body = {
     uses: 1,
     expireTime: new Date(now + 30 * 60 * 1000).toISOString(),
