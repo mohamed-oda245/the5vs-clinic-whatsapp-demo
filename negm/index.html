@@ -372,12 +372,10 @@ setInterval(() => {
     console.log('[mic] frames/s=' + MIC.fps + ' peak=' + MIC.peak.toFixed(3) + ' shape=' + audioShape + ' heard=' + !!MIC.heardAt);
     paintMic();
   }
-  /* five seconds of sending with nothing transcribed: the field name is wrong */
-  if (micStream && MIC.frames > 0 && !MIC.heardAt && !MIC.shapeSwitched && Date.now() - MIC.startedAt > 5000) {
-    MIC.shapeSwitched = true;
-    audioShape = 'mediaChunks';
-    console.log('[mic] no transcription after 5s, switching to mediaChunks');
-  }
+  /* do NOT switch the payload shape on a timer: a long first utterance simply
+     takes longer than five seconds to come back transcribed, and switching away
+     from a working shape made the rest of the session deaf. The counter and the
+     log stay so a real dead input is still visible. */
 }, 1000);
 let sendAudio = null;
 
