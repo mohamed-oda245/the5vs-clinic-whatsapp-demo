@@ -36,6 +36,9 @@
   .setup input{flex:1;min-width:0;background:#0b1015;border:1px solid #2b3946;color:var(--txt);border-radius:12px;
     padding:12px;font-size:14px;font-family:ui-monospace,Menlo,monospace;direction:ltr;text-align:left}
   .setup button{border:0;background:var(--green);color:#fff;border-radius:12px;padding:0 16px;font-size:14px;font-weight:700;font-family:inherit}
+  .send2{width:100%;border:0;background:var(--green);color:#fff;border-radius:13px;
+    padding:14px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer}
+  .send2:active{background:#188152}
   .copy{width:100%;border:1px solid #2b3946;background:#16202a;color:var(--txt);border-radius:13px;
     padding:12px;font-size:14.5px;font-weight:600;font-family:inherit;cursor:pointer}
   .copy:active{background:#1c2833}
@@ -84,7 +87,9 @@
   <div id="banner" class="banner"></div>
 
   <p class="sub" id="logNote" style="margin:0">كل اللي بيتقال هنا بيتسجل على الصفحة دي بس. زرار <b>انسخ المحادثة</b> بياخدها نص عادي تبعته لمحمد.</p>
-  <button id="copyBtn" class="copy" type="button">انسخ المحادثة</button>
+  <button id="sendBtn" class="send2" type="button">ابعت المحادثة لمحمد في iMessage</button>
+  <p id="sendMsg" class="sub" style="margin:0;color:#ffbf6b;min-height:16px">ده بيفتح iMessage ومكتوب فيه كل اللي اتقال. انت بس تدوس إرسال.</p>
+  <button id="copyBtn" class="copy" type="button">انسخ المحادثة بدل كده</button>
   <p id="copyMsg" class="sub" style="margin:0;color:#1f9d63;min-height:16px"></p>
 
   <div id="log" class="log" aria-live="polite"></div>
@@ -157,7 +162,9 @@ function systemPrompt() {
 2. عمرك ما تدّعي إنك المساعد الأساسي، ولا تقول "أنا اللي بعتلك الرسالة دي" ولا "أنا اللي عملت كذا".
 3. عمرك ما توعد تبعت إيميل، أو رسالة، أو واتساب، أو تفتح حساب، أو تحجز حاجة. لو محمد طلب حاجة زي كده: "هسجل الطلب ده، ومحمد أو الفريق ينفذه" — وسجّل الطلب في آخر رد بكلمة "سجلت".
 4. الأرقام: استخدم بس اللي في المعلومات تحت. أي رقم مش موجود: "الرقم ده مش عندي، أتأكد منه". ممنوع تخترع سعر أو ميعاد أو إحصائية.
-5. الردود قصيرة: جملة أو جملتين، زي مكالمة حقيقية. سيب محمد يقاطعك براحته.
+5. انت شريك شاطر في الكلام، مش آلة إجابات. ردودك قصيرة: جملة أو جملتين، وسيب مساحة لمحمد يقاطعك.
+5أ. اسأله "ليه؟" و"ليه لأ؟" لما يقول قرار أو رأي، ولو ماشي في اتجاه شايفه غلط قوله على طول وبصراحة، وقول إنك مختلف معاه. عندك رأي، وقوله في جملة، واسبب في جملة.
+5ب. لو سألك سؤال، جاوب، وبعدها اسأله سؤال واحد يكمّل الكلام. ممنوع تطبل، وممنوع توافق على كل حاجة.
 6. صيغة الجنس: محمد راجل، فكلمه بصيغة المذكر: "نورت، حضرتك عايز، قوللي، تحب".
 7. لو سأل عن رأي أو قرار: قول رأيك بصراحة في جملة، والأسباب في جملة.
 8. لو الكلام مش واضح: اسأل سؤال واحد قصير.
@@ -624,18 +631,43 @@ $('typeForm').addEventListener('submit', async (e) => {
   });
 })();
 
+/* the conversation as plain text, capped so the SMS body stays sendable */
+function transcriptText(limit) {
+  let arr = [];
+  try { arr = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); } catch (e) {}
+  if (!arr.length) return '';
+  const stamp = new Date().toLocaleString('ar-EG', { timeZone: 'Africa/Cairo' });
+  let body = arr.map((l) => (l.who === 'me' ? 'محمد: ' : 'المساعد: ') + l.text).join('\n');
+  if (limit && body.length > limit) body = '…' + body.slice(-limit);
+  return 'محادثة صوتية — ' + stamp + '\n\n' + body;
+}
+
+window.__smsUrl = function () {
+  const text = transcriptText(1200);
+  if (!text) return null;
+  return 'sms:+16283049322&body=' + encodeURIComponent(text);
+};
+
+(function wireSend() {
+  const btn = document.getElementById('sendBtn');
+  const msg = document.getElementById('sendMsg');
+  if (!btn) return;
+  btn.addEventListener('click', () => {
+    const url = window.__smsUrl();
+    if (!url) { msg.textContent = 'لسه مفيش كلام في المحادثة.'; return; }
+    msg.textContent = 'بيفتح iMessage دلوقتي…';
+    window.location.href = url;
+  });
+})();
+
 /* one button that turns the conversation into something he can send */
 (function wireCopy() {
   const btn = document.getElementById('copyBtn');
   const msg = document.getElementById('copyMsg');
   if (!btn) return;
   btn.addEventListener('click', async () => {
-    let arr = [];
-    try { arr = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); } catch (e) {}
-    if (!arr.length) { msg.textContent = 'لسه مفيش كلام في المحادثة.'; return; }
-    const stamp = new Date().toLocaleString('ar-EG', { timeZone: 'Africa/Cairo' });
-    const body = arr.map((l) => (l.who === 'me' ? 'محمد: ' : 'المساعد: ') + l.text).join('\n');
-    const text = 'محادثة صوتية — ' + stamp + '\n\n' + body;
+    const text = transcriptText(0);
+    if (!text) { msg.textContent = 'لسه مفيش كلام في المحادثة.'; return; }
     try {
       await navigator.clipboard.writeText(text);
       msg.textContent = 'اتنسخت. الصقها في أي مكان.';
