@@ -72,8 +72,8 @@
 <body>
 <main class="card">
   <div class="head"><span id="liveDot" class="live"></span><h1 id="clinicName">عيادة نجم لطب الأسنان</h1><span class="trial">تجريبية</span></div>
-  <p class="sub" id="clinicSub">استقبال صوتي بيسمعك ويرد عليك بصوت، وتقدر تقاطعه في نص الكلام.</p>
-  <p class="sub" id="demoNote" style="color:#ffbf6b">صفحة تجريبية للعرض فقط: دي مش رقم العيادة، ومش بترد على واتساب العيادة، ومش بديل لياسمين. المساعد بياخد الاسم والرقم والفرع واليوم اللي يناسبك، ومش بيدّي نصيحة طبية ولا بيأكد ميعاد.</p>  <p class="sub" style="color:#9fb0c7">الفروع: سموحة · ورديان · العجمي · الشيخ زايد</p>
+  <p class="sub" id="clinicSub">اتكلم معاه زي مكالمة. بيسمعك ويرد عليك بصوت، وتقدر تقاطعه في نص الكلام.</p>
+  <p class="sub" id="demoNote" style="color:#ffbf6b">صفحة تجريبية للعرض فقط: دي مش رقم العيادة، ومش بترد على واتساب العيادة، ومش بديل لياسمين. المساعد بياخد الاسم والرقم والفرع واليوم اللي يناسبك، ومش بيدّي نصيحة طبية ولا بيأكد ميعاد.</p><p class="sub" style="color:#9fb0c7">الفروع: سموحة · ورديان · العجمي · الشيخ زايد</p>
 
   <div class="stage">
     <button id="callBtn" class="orb" aria-label="ابدأ المكالمة">☎</button>
@@ -126,8 +126,8 @@
 
 /* ---- who this assistant is -------------------------------- */
 const OWNER = {
-  nameAr: 'عيادة نجم',
-  nameLatin: 'Negm Dental'
+  nameAr: 'محمد عودة',
+  nameLatin: 'Mohamed Ouda'
 };
 
 const CONTEXT = `
@@ -143,6 +143,8 @@ const CONTEXT = `
 - المواعيد وأيام العمل: لو مش متأكد قول "مش عندي التفاصيل دي، العيادة تأكدها".
 - مصري بسيط ومهذب، جمل قصيرة، وسؤال واحد في المرة.
 `;
+
+const params = new URLSearchParams(location.search);
 
 /* ---- agent configuration (every knob the Live API gives us) -- *//* ---- agent configuration (every knob the Live API gives us) -- */
 const AGENT = {
