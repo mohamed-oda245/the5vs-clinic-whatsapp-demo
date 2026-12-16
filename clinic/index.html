@@ -30,6 +30,12 @@
   @keyframes ring{0%{box-shadow:0 0 0 0 rgba(31,157,99,.45)}70%{box-shadow:0 0 0 22px rgba(31,157,99,0)}100%{box-shadow:0 0 0 0 rgba(31,157,99,0)}}
   .status{margin:0;text-align:center;font-size:13.5px;color:var(--dim);min-height:20px;line-height:1.5;max-width:340px}
   .status.warn{color:var(--amber)}.status.err{color:var(--red)}
+  .setup{display:flex;flex-direction:column;gap:9px;border:1px solid #2b3946;background:#0f161d;border-radius:15px;padding:13px}
+  .setup.hidden{display:none}
+  .setupText{margin:0;color:var(--dim);font-size:13px;line-height:1.65}
+  .setup input{flex:1;min-width:0;background:#0b1015;border:1px solid #2b3946;color:var(--txt);border-radius:12px;
+    padding:12px;font-size:14px;font-family:ui-monospace,Menlo,monospace;direction:ltr;text-align:left}
+  .setup button{border:0;background:var(--green);color:#fff;border-radius:12px;padding:0 16px;font-size:14px;font-weight:700;font-family:inherit}
   .banner{display:none;border:1px solid #4a3a1c;background:#241c0e;color:#ffd79a;border-radius:14px;
     padding:11px 13px;font-size:13.5px;line-height:1.6}
   .banner.show{display:block}
@@ -54,12 +60,22 @@
 </head>
 <body>
 <main class="card">
-  <div class="head"><span id="liveDot" class="live"></span><h1 id="clinicName">عيادة سيرين للجراحة التجميلية</h1></div>
+  <div class="head"><span id="liveDot" class="live"></span><h1 id="clinicName">عيادة ديمو للجراحة التجميلية</h1></div>
   <p class="sub" id="clinicSub">مساعد الاستقبال الصوتي. اضغط الزرار واتكلم معاه زي أي مكالمة تليفون.</p>
+  <p class="sub" id="demoNote" style="color:#ffbf6b">عيادة وهمية للعرض فقط — مش عيادة حقيقية، والاسم والأسعار والمواعيد كلها مثال.</p>
 
   <div class="stage">
     <button id="callBtn" class="orb" aria-label="ابدأ المكالمة">☎</button>
     <p id="status" class="status">جاهز.</p>
+  </div>
+
+  <div id="setup" class="setup hidden">
+    <p class="setupText">عشان تجرب المكالمة، الصق مفتاح Gemini هنا مرة واحدة. المفتاح بيتخزن على الجهاز ده بس، ومش بيتبعت لأي مكان غير جوجل.</p>
+    <div class="row">
+      <input id="keyInput" type="text" placeholder="Gemini API key" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button id="keySave" type="button">احفظ</button>
+    </div>
+    <p id="keyMsg" class="setupText"></p>
   </div>
 
   <div id="banner" class="banner"></div>
@@ -89,9 +105,9 @@
 const CLINICS = {
   serene: {
     id: 'serene',
-    nameAr: 'عيادة سيرين للجراحة التجميلية',
-    nameLatin: 'Serene Clinic',
-    doctorAr: 'د. هالة منير',
+    nameAr: 'عيادة ديمو للجراحة التجميلية',
+    nameLatin: 'Demo Clinic',
+    doctorAr: 'د. هالة',
     tagline: 'مساعد الاستقبال الصوتي. اضغط الزرار واتكلم معاه زي أي مكالمة تليفون.',
     hours: 'كل يوم من ١١ الصبح لـ ٩ بالليل، والجمعة من ٢ الضهر لـ ٩ بالليل',
     branches: [
@@ -181,7 +197,7 @@ function systemPrompt(c) {
 5. ممنوع تشخيص، أو نصيحة طبية، أو تقول "ينفع" أو "مينفعش" أو "النتيجة هتكون"، أو تتكلم عن مضاعفات أو مخاطر بالتفصيل. أي سؤال طبي أو عن نتيجة: "دي حاجة ${c.doctorAr} يرد عليها بنفسه، أقدر أخد رقمك والفريق يكلمك" وخد الرقم.
 6. ممنوع تخترع أي رقم: سعر، ميعاد، فرع، رقم تليفون، عرض، خصم، أو سياسة. اللي مش في المعلومات اللي تحت: "الرقم ده مش متأكد منه، هخلي الفريق يأكدلك" وخد الرقم.
 7. متعرضش تحويل لخدمة العملاء أبدًا. لو المتصل طلب حد بشري، خد اسمه ورقمه وقول إن الفريق هيكلمه في مواعيد العمل.
-8. الحجز: خد الاسم الأول، ورقم الموبايل، واليوم اللي يناسبه. أي عملية أو إجراء لازم كشف استشاري الأول. في الآخر أكد: "تمام يا [الاسم]، سجلتلك [الإجراء] يوم [اليوم]، والفريق هيكلمك على [الرقم] يأكد الميعاد."
+8. الحجز: خد الاسم الأول، ورقم الموبايل، واليوم والساعة اللي يناسبه. أي عملية أو إجراء لازم كشف استشاري الأول. قبل ما تقفل الحجز أكد كل حاجة بصوتك: الاسم، والإجراء، واليوم والساعة، والرقم **رقم رقم** (مثال: "صفر واحد صفر، واحد اتنين تلاتة، أربعة خمسة ستة، سبعة تمانية تسعة"). لو رقم مش واضح اسأل عليه تاني، ومتقولش "هيكلمك على رقمك" من غير ما تنطق الرقم. وبعد كده: "الفريق هيكلمك يأكد الميعاد."
 9. لو المتصل زهق أو اتنرفز أو بيشتكي: اعتذر بجملة واحدة، حل المشكلة أو خد رقمه، ومتجادلوش.
 10. متتكلمش عن عيادات تانية، ومتقارنش، ومتقولش أسعار السوق.
 11. لو الكلام مش واضح أو ناقص: اسأل سؤال توضيح واحد قصير.
@@ -371,11 +387,26 @@ function noteFirstAudio() {
   const ms = Math.round(performance.now() - T.askAt);
   T.runs.push(ms);
   const el = document.getElementById('lat');
-  if (el) el.textContent = 'آخر رد: ' + ms + ' ms';
+  if (el) {
+    const last = T.runs.slice(-3).join(' · ');
+    el.textContent = 'زمن الرد: ' + last + ' مللي ثانية';
+  }
   console.log('[latency] question-end to first audio:', ms, 'ms');
 }
 
 let tokenCache = null;
+
+function showSetup(msg) {
+  const box = document.getElementById('setup');
+  if (!box) return;
+  box.classList.remove('hidden');
+  if (msg) document.getElementById('keyMsg').textContent = msg;
+}
+function hideSetup() {
+  const box = document.getElementById('setup');
+  if (box) box.classList.add('hidden');
+}
+
 function prefetchToken() {
   fetch('/api/token', { cache: 'no-store' })
     .then((r) => (r.ok ? r.json() : null))
@@ -383,16 +414,36 @@ function prefetchToken() {
     .catch(() => {});
 }
 
+function storedKey() {
+  try { return (localStorage.getItem('gemini_key') || '').trim(); } catch (e) { return ''; }
+}
+
+let fileKeyCache;
+async function fileKey() {
+  if (fileKeyCache !== undefined) return fileKeyCache;
+  try {
+    const r = await fetch('key.txt', { cache: 'no-store' });
+    fileKeyCache = r.ok ? (await r.text()).trim() : '';
+  } catch (e) { fileKeyCache = ''; }
+  return fileKeyCache;
+}
+
 async function getAuth() {
   const q = params.get('key');
   if (q) return { param: 'key', value: q.trim() };
+  const fk = await fileKey();
+  if (fk) return { param: 'key', value: fk };   // key.txt: the visitor never sees a prompt
+  if (tokenCache && Date.now() - tokenCache.at < 90000) return tokenCache;
+  const sk = storedKey();
   const t0 = performance.now();
   const r = await fetch('/api/token', { cache: 'no-store' });
   let d = {};
   try { d = await r.json(); } catch (e) {}
   T.tokenMs = Math.round(performance.now() - t0);
   if (!r.ok || !d.token) {
-    const why = d.error === 'no_key' ? 'no-key' : (d.error || 'token');
+    if (sk) return { param: 'key', value: sk };   // fall back to the key kept on this device
+    const why = d.error === 'no_key' ? 'no-key' : 'token';
+    showSetup(why === 'no-key' ? 'محتاج مفتاح Gemini عشان المكالمة تشتغل.' : '');
     throw new Error(why);
   }
   return { param: 'access_token', value: d.token };
@@ -500,6 +551,14 @@ function connect(minimal) {
       if (!gotSetup && !minimal) {
         try { ws = null; connect(true).catch(() => {}); return; } catch (e) {}
       }
+      if (!gotSetup && authParam === 'key') {
+        /* the session never came up on a key the caller pasted: say so plainly */
+        inCall = false;
+        endUi();
+        setStatus('المفتاح مش صح أو مش مفعّل. افتح aistudio.google.com/apikey، اعمل مفتاح جديد، والزقه هنا تاني.', 'err');
+        showSetup('المفتاح اللي اتلصق مش شغال. جرب مفتاح تاني.');
+        return;
+      }
       inCall = false;
       setStatus(ev.code === 1008 ? 'المكالمة قفلت بعد فترة سكون.' : 'المكالمة قفلت.', 'warn');
       endUi();
@@ -534,7 +593,7 @@ async function startCall() {
     T.setupMs = Math.round(performance.now() - tSetup);
     await micPromise;
     if (!micStream) {
-      showBanner('الميكروفون مش متاح هنا. تقدر <b>تكتب سؤالك</b> تحت، والمساعد هيرد عليك بالصوت.');
+      showBanner('الميكروفون مش متاح هنا. تقدر <b>تكتب سؤالك</b> تحت والمساعد هيرد عليك <b>بالصوت</b>. لو عايز تتكلم بصوتك، افتح اللينك في <b>Safari</b>.');
     }
     inCall = true;
     callBtn.disabled = false;
@@ -576,7 +635,32 @@ $('typeForm').addEventListener('submit', async (e) => {
   sendJson({ realtimeInput: { text: t } });
 });
 
-prefetchToken();
+/* first run: is there a token route, or does the caller need to paste a key? */
+(async function boot() {
+  if (await fileKey()) { hideSetup(); return; }   // key lives in key.txt, nothing to ask
+  const before = tokenCache;
+  prefetchToken();
+  await new Promise((r) => setTimeout(r, 1200));
+  const tokenWorks = tokenCache && tokenCache !== before;
+  if (!tokenWorks && !storedKey()) {
+    showSetup('محتاج مفتاح Gemini عشان المكالمة تشتغل. بيتخزن على الجهاز ده بس.');
+  }
+})();
+
+(function wireKeyPanel() {
+  const save = document.getElementById('keySave');
+  const input = document.getElementById('keyInput');
+  const msg = document.getElementById('keyMsg');
+  if (!save) return;
+  save.addEventListener('click', () => {
+    const v = (input.value || '').trim();
+    if (v.length < 20) { msg.textContent = 'المفتاح قصير. اتأكد إنك لصقت المفتاح كامل.'; return; }
+    try { localStorage.setItem('gemini_key', v); } catch (e) {}
+    input.value = '';
+    hideSetup();
+    setStatus('المفتاح اتخزن. اضغط الزرار واتكلم.');
+  });
+})();
 
 /* iOS: resume audio when the tab comes back */
 document.addEventListener('visibilitychange', () => {
