@@ -518,25 +518,25 @@ async function serverKey() {
   return serverKeyCache;
 }
 
+/* the relay: the page never holds a key. It asks its own origin for a 120-second
+   pass, and the Worker checks that pass server to server before it connects. */
+const RELAY_URL = 'wss://throbbing-wind-e6f8.mohamed-sayedoda.workers.dev/live';
+
 async function getAuth() {
-  const q = params.get('key');
-  if (q) return { param: 'key', value: q.trim() };
-  const sk2 = await serverKey();
-  if (sk2) return { param: 'key', value: sk2 };   // from /api/session: the visitor never sees a prompt
-  if (tokenCache && Date.now() - tokenCache.at < 90000) return tokenCache;
-  const sk = storedKey();
   const t0 = performance.now();
-  const r = await fetch('/api/token', { cache: 'no-store' });
   let d = {};
-  try { d = await r.json(); } catch (e) {}
+  let ok = false;
+  try {
+    const r = await fetch('/api/ticket', { cache: 'no-store' });
+    ok = r.ok;
+    d = await r.json();
+  } catch (e) {}
   T.tokenMs = Math.round(performance.now() - t0);
-  if (!r.ok || !d.token) {
-    if (sk) return { param: 'key', value: sk };   // fall back to the key kept on this device
-    const why = d.error === 'no_key' ? 'no-key' : 'token';
-    showSetup(why === 'no-key' ? 'محتاج مفتاح Gemini عشان المكالمة تشتغل.' : '');
-    throw new Error(why);
+  if (!ok || !d || !d.t || !d.s) {
+    setStatus('المكالمة مش متاحة دلوقتي: السيرفر مش قادر يطلع تصريح اتصال.', 'err');
+    throw new Error('ticket');
   }
-  return { param: 'access_token', value: d.token };
+  return { param: 'pass', value: RELAY_URL + '?t=' + encodeURIComponent(d.t) + '&s=' + encodeURIComponent(d.s) };
 }
 
 function sendJson(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
@@ -634,7 +634,9 @@ function handleMessage(raw) {
 function connect(minimal) {
   return new Promise((resolve, reject) => {
     gotSetup = false;
-    const url = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?' + authParam + '=' + encodeURIComponent(authValue);
+    const url = authParam === 'pass'
+      ? authValue
+      : 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?' + authParam + '=' + encodeURIComponent(authValue);
     ws = new WebSocket(url);
     ws.onopen = () => { sendJson(setupMessage(!!minimal)); resolve(); };
     ws.onmessage = (ev) => {
@@ -655,8 +657,7 @@ function connect(minimal) {
           setStatus('المفتاح مش صح أو مش مفعّل. افتح aistudio.google.com/apikey، اعمل مفتاح جديد، والزقه هنا تاني.', 'err');
           showSetup('المفتاح اللي اتلصق مش شغال. جرب مفتاح تاني.');
         } else {
-          setStatus('المكالمة ما فتحتش: السيرفر مش قادر يفتح جلسة صوت من غير مفتاح. الزق مفتاحك هنا مرة واحدة.', 'err');
-          showSetup('الجلسة ما فتحتش من السيرفر. الزق مفتاح Gemini هنا عشان المكالمة تشتغل.');
+          setStatus('المكالمة ما فتحتش. جرب تاني بعد لحظة.', 'err');
         }
         return;
       }
@@ -687,12 +688,9 @@ async function startCall() {
     const micPromise = startMic().catch(() => null);
     await loadStatus();            // 3s cap; a failure just means no live state
     startStatusRefresh();          // re-check every 30s while the call is open
-    let auth = (tokenCache && Date.now() - tokenCache.at < 90000) ? tokenCache : null;
-    if (!auth) auth = await getAuth();
+    const auth = await getAuth();
     authParam = auth.param;
     authValue = auth.value;
-    tokenCache = null;
-    prefetchToken();                 // have the next one ready for the next call
     const tSetup = performance.now();
     await connect();
     T.setupMs = Math.round(performance.now() - tSetup);
@@ -745,7 +743,7 @@ loadStatus();
 
 /* first run: is there a token route, or does the caller need to paste a key? */
 (async function boot() {
-  if (await serverKey()) { hideSetup(); return; }   // the server holds the key, nothing to ask
+  hideSetup(); return;   // the relay holds the key, there is nothing to ask for
   const before = tokenCache;
   prefetchToken();
   await new Promise((r) => setTimeout(r, 1200));
