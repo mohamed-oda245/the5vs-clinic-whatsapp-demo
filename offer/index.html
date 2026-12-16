@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ar-EG" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مساعد استقبال للعيادة · the5vs</title>
+<meta name="description" content="مساعد واتساب للعيادة: بيرد على الأسئلة المتكررة، بيحجز، وبيأكد أو بيلغي. ديمو شغال، وسعر مكتوب.">
+<style>
+  :root{
+    --ink:#14232a; --muted:#5b6f77; --line:#dfe7e9; --bg:#f7f9f9; --paper:#fff;
+    --brand:#0f766e; --brand-dark:#0b5c56; --warn:#8a4b00; --mark:#b45309;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{font-family:"Noto Naskh Arabic","Noto Sans Arabic","Segoe UI",system-ui,-apple-system,sans-serif;
+       color:var(--ink);background:var(--bg);line-height:1.7;font-size:17px}
+  .wrap{max-width:760px;margin:0 auto;padding:0 20px}
+  header{background:var(--brand);color:#fff;padding:28px 0 26px}
+  header .wrap{display:flex;flex-direction:column;gap:6px}
+  .brand{font-weight:800;font-size:20px;letter-spacing:.01em}
+  header p{color:#d8f0ec;font-size:16px}
+  h1{font-size:30px;line-height:1.35;margin:26px 0 10px;font-weight:800}
+  h2{font-size:22px;margin:0 0 12px;font-weight:800}
+  section{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:22px;margin:18px 0}
+  p.lead{font-size:18px;color:var(--ink)}
+  .muted{color:var(--muted);font-size:15px}
+  ul{list-style:none;display:flex;flex-direction:column;gap:10px}
+  li{display:flex;gap:10px;align-items:flex-start}
+  li .tick{color:var(--brand);font-weight:800;flex:0 0 auto}
+  li .cross{color:var(--warn);font-weight:800;flex:0 0 auto}
+  .chat{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+  .msg{max-width:88%;padding:10px 14px;border-radius:14px;font-size:16px;line-height:1.6;white-space:pre-wrap}
+  .in{background:#e7f3f1;border:1px solid #cfe6e2;align-self:flex-start;border-bottom-right-radius:4px}
+  .out{background:#fff;border:1px solid var(--line);align-self:flex-end;border-bottom-left-radius:4px}
+  .who{font-size:13px;color:var(--muted);margin-bottom:2px}
+  .demo-tag{display:inline-block;font-size:13px;color:var(--mark);border:1.5px solid var(--mark);border-radius:999px;padding:2px 10px;margin-bottom:12px}
+  .price{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .price .num{font-size:44px;font-weight:800;color:var(--brand);line-height:1}
+  .price .unit{font-size:18px;color:var(--muted)}
+  .facts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+  .fact{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px}
+  .fact b{display:block;font-size:16px}
+  .fact span{font-size:14px;color:var(--muted)}
+  .cta{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+  a.btn{display:block;text-align:center;text-decoration:none;font-weight:800;font-size:18px;padding:16px 18px;border-radius:12px}
+  a.primary{background:var(--brand);color:#fff}
+  a.secondary{background:#fff;color:var(--brand);border:2px solid var(--brand)}
+  footer{padding:26px 0 40px;color:var(--muted);font-size:14px;text-align:center}
+  @media (max-width:420px){
+    h1{font-size:25px}
+    .price .num{font-size:38px}
+    .facts{grid-template-columns:1fr}
+    section{padding:18px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand">the5vs</div>
+    <p>مساعد استقبال للعيادات، على واتساب</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>الاستقبال بيقعد ساعتين بيرد على نفس الأسئلة. المساعد بيرد في نفس اللحظة.</h1>
+  <p class="lead">مساعد على واتساب بيجاوب على أسئلة المرضى المتكررة، بيحجز الميعاد، وبيأكد أو بيلغي. بالعربي المصري، وبإنجليزي لو المريض كتب إنجليزي.</p>
+
+  <section>
+    <span class="demo-tag">من الديمو · بيانات وهمية</span>
+    <h2>شوفه وهو شغال</h2>
+    <div class="chat">
+      <div class="msg in"><div class="who">مريض · ٢:١٤ ص</div>بكام التبييض؟</div>
+      <div class="msg out"><div class="who">المساعد</div>تبييض الأسنان: ٣٥٠٠ جنيه. لو حابب تحجز، قولي "احجز" وأنا أظبطلك ميعاد.</div>
+      <div class="msg in"><div class="who">مريض</div>احجز</div>
+      <div class="msg out"><div class="who">المساعد</div>تمام! تحجز إيه؟ اختار من خدماتنا:
+• كشف: ٣٠٠ جنيه
+• تنظيف الأسنان: ٨٠٠ جنيه
+• تبييض الأسنان: ٣٥٠٠ جنيه
+• الفينير: تبدأ من ٤٥٠٠ جنيه للسن الواحد</div>
+      <div class="msg in"><div class="who">مريض</div>تبييض</div>
+      <div class="msg out"><div class="who">المساعد</div>عندنا فرعين، أنهي واحد أقربلك؟
+1 - مدينة نصر - ٢٥ شارع عباس العقاد
+2 - التجمع الخامس - شارع التسعين الشمالي</div>
+      <div class="msg in"><div class="who">مريض</div>مدينة نصر</div>
+      <div class="msg out"><div class="who">المساعد</div>أنهي يوم يناسبك؟ (مثلاً: النهارده، بكره، السبت)</div>
+    </div>
+    <p class="muted" style="margin-top:12px">الردود اللي فوق منقولة حرفياً من الديمو الشغال دلوقتي، ومش مكتوبة بالإيد. الحاجة الوحيدة اللي اتغيرت إن أرقام الفروع في الديمو إيموجي، وهنا مكتوبة أرقام عادية عشان تظهر على أي موبايل.</p>
+    <div class="cta">
+      <a class="btn primary" href="https://the5vs-clinic-app.vercel.app/demo" target="_blank" rel="noopener">جرّبه بنفسك · الديمو مفتوح</a>
+    </div>
+  </section>
+
+  <section>
+    <h2>بيعمل إيه</h2>
+    <ul>
+      <li><span class="tick">✓</span><span>بيرد على الأسعار والمواعيد والعنوان والدكاترة، من بيانات العيادة نفسها.</span></li>
+      <li><span class="tick">✓</span><span>بيحجز ميعاد كامل: الخدمة، الفرع، اليوم، الوقت، الاسم، والموبايل.</span></li>
+      <li><span class="tick">✓</span><span>بيأكد الحجز أو بيلغيه، وبيحوّل لموظف لما الطلب يخرج عن اللي هو عارفه.</span></li>
+      <li><span class="tick">✓</span><span>بيشتغل بالعربي المصري، وبيقبل الفرانكو، وبيرد بالإنجليزي لو المريض كتب إنجليزي.</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>مش بيعمل إيه</h2>
+    <ul>
+      <li><span class="cross">✕</span><span>مش بيدي تشخيص ولا نصيحة طبية. أي سؤال طبي بيحوّله للدكتور.</span></li>
+      <li><span class="cross">✕</span><span>مش بياخد مكان الاستقبال. بيخفف عنه الأسئلة المتكررة، ويسيبه للحالات اللي محتاجة حد.</span></li>
+      <li><span class="cross">✕</span><span>مش بيقول رقم مش موجود في بيانات العيادة. لو مش عارف، بيقول مش عارف.</span></li>
+      <li><span class="cross">✕</span><span>مش بيشتري ولا بيبيع ولا بيتصرف في فلوس.</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>السعر</h2>
+    <div class="price">
+      <span class="num">١٬٥٠٠</span><span class="unit">جنيه في الشهر</span>
+    </div>
+    <div class="facts">
+      <div class="fact"><b>مفيش رسوم تأسيس</b><span>ولا أي مبلغ مقدم.</span></div>
+      <div class="fact"><b>أول فاتورة بعد أسبوعين</b><span>تجرّبه قبل ما تدفع.</span></div>
+      <div class="fact"><b>توقف وقت ما تحب</b><span>مفيش عقد بيقفّل عليك.</span></div>
+      <div class="fact"><b>السعر يثبت سنة</b><span>لو بدأت قبل ٣١ ديسمبر.</span></div>
+    </div>
+    <p class="muted" style="margin-top:14px">الرقم المكتوب هو الرقم اللي بتدفعه. مفيش مفاوضة ومفيش مفاجآت في الفاتورة.</p>
+  </section>
+
+  <section>
+    <h2>لو عايز تجربه على عيادتك</h2>
+    <p class="muted" style="margin-bottom:14px">جرّب الديمو الأول. ولو حبيت مساعد بأسعار عيادتك ومواعيدها، ابعت اسم العيادة وأنا أرد عليك.</p>
+    <div class="cta">
+      <a class="btn primary" href="https://the5vs-clinic-app.vercel.app/demo" target="_blank" rel="noopener">جرّب الديمو دلوقتي</a>
+      <a class="btn secondary" href="mailto:the5vs@outlook.com?subject=%D9%85%D8%B3%D8%A7%D8%B9%D8%AF%20%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D9%82%D8%A8%D8%A7%D9%84%20-%20%D8%A7%D8%B3%D9%85%20%D8%A7%D9%84%D8%B9%D9%8A%D8%A7%D8%AF%D8%A9">ابعتلي اسم العيادة</a>
+    </div>
+  </section>
+
+  <footer>
+    the5vs · مساعد استقبال للعيادات<br>
+    الديمو اللي في الصفحة دي بيانات وهمية ومعلّمة على الشاشة. مفيش عيادة حقيقية وراه.
+  </footer>
+</main>
+</body>
+</html>
