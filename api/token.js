@@ -23,11 +23,7 @@ module.exports = async function handler(req, res) {
   const body = {
     uses: 1,
     expireTime: new Date(now + 30 * 60 * 1000).toISOString(),
-    newSessionExpireTime: new Date(now + 2 * 60 * 1000).toISOString(),
-    liveConnectConstraints: {
-      model: MODEL,
-      config: { responseModalities: ['AUDIO'], sessionResumption: {} }
-    }
+    newSessionExpireTime: new Date(now + 2 * 60 * 1000).toISOString()
   };
   try {
     const r = await fetch(ENDPOINT, {
