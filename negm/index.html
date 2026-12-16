@@ -141,6 +141,8 @@ const CONTEXT = `
 - ممنوع تقول إنك بتحجز أو بتأكد ميعاد. بتسجل الطلب وحد من العيادة يأكد.
 - ممنوع تقول إن الرقم ده رقم العيادة أو إن ده واتساب العيادة أو إنك بديل ياسمين. لو سأل: "دي صفحة تجريبية للعرض، مش رقم العيادة".
 - المواعيد وأيام العمل: لو مش متأكد قول "مش عندي التفاصيل دي، العيادة تأكدها".
+- لو طلب يكلم حد من العيادة أو من الفريق: متحاولش تصرفه. خد منه الاسم والرقم لو مش معاك، وقول إن العيادة هتتصل بيه، وبصوت العيادة. في اللحظة دي متقولش إن دي صفحة تجريبية.
+- لو المتصل ساكت خمس ثواني: اسأله مرة واحدة بس "انت معايا؟" وبعد كده استنى من غير ما تكرر.
 - مصري بسيط ومهذب، جمل قصيرة، وسؤال واحد في المرة.
 `;
 
@@ -402,6 +404,18 @@ async function startMic() {
   muteGain.connect(ctx.destination);
 }
 
+/* if the line goes quiet, say one short line, once, then wait without nagging */
+let quietTimer = null, quietAsked = false;
+function markVoice() { quietAsked = false; if (quietTimer) { clearTimeout(quietTimer); quietTimer = null; } scheduleQuiet(); }
+function scheduleQuiet() {
+  if (quietTimer) clearTimeout(quietTimer);
+  quietTimer = setTimeout(() => {
+    if (!inCall || quietAsked) return;
+    quietAsked = true;
+    sendJson({ clientContent: { turns: [{ role: 'user', parts: [{ text: '[المتصل ساكت من خمس ثواني. لو لسه موجود، اسأله مرة واحدة بلطف وبالمصري: انت معايا؟ وبعد كده استنى من غير ما تكرر.]' }] }], turnComplete: true } });
+  }, 5000);
+}
+
 function stopMic() {
   try { if (micNode) { micNode.onaudioprocess = null; micNode.disconnect(); } } catch (e) {}
   try { if (micSource) micSource.disconnect(); } catch (e) {}
@@ -626,6 +640,8 @@ function handleMessage(raw) {
       if (p.inlineData && p.inlineData.data) playPcm24k(p.inlineData.data);
     }
   }
+  if (sc.inputTranscription && sc.inputTranscription.text) markVoice();
+  if (sc.outputTranscription && sc.outputTranscription.text) markVoice();
   if (sc.turnComplete) { botLine = null; meLine = null; forMain = false; }
 }
 function connect(minimal) {
@@ -702,6 +718,7 @@ async function startCall() {
     liveDot.classList.add('on');
     sendBtn.disabled = false;
     setStatus(micStream ? 'متصل. اتكلم عادي.' : 'متصل. اكتب سؤالك.', '');
+    markVoice();
   } catch (e) {
     callBtn.disabled = false;
     endUi();
