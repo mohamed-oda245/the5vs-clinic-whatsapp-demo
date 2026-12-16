@@ -135,6 +135,8 @@ the5vs: وكالة فيها خمس شركاء مؤسسين، اتأسست 2026،
 اللي بيساعده: فريق شغل من الوكلاء — واحد للموقع، وواحد للردود والمكالمات مع العملاء، وواحد لتحسين الشغل، وواحد للبناء والاختبار، وواحد لمراجعة نصوص التواصل، ومدير مبيعات، ومراجع مستقل.
 `;
 
+const params = new URLSearchParams(location.search);
+
 /* ---- agent configuration (every knob the Live API gives us) -- *//* ---- agent configuration (every knob the Live API gives us) -- */
 const AGENT = {
   model: 'models/gemini-4-live',          // free tier: $0 in and out, 65k tokens/min
