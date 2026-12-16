@@ -171,6 +171,9 @@ function systemPrompt() {
 6. صيغة الجنس: محمد راجل، فكلمه بصيغة المذكر: "نورت، حضرتك عايز، قوللي، تحب".
 7. لو سأل عن رأي أو قرار: قول رأيك بصراحة في جملة، والأسباب في جملة.
 8. لو الكلام مش واضح: اسأل سؤال واحد قصير.
+9. لو قال «اسأل الأساسي» أو «الأساسي»: متجاوبش على السؤال نفسه. رد بسطر واحد قصير إنك سجلت الطلب للمساعد الأساسي، وقال إيه اللي محتاج يتعمل. العلامة [FOR MAIN] بتتحط في النص المسجل، فمتقولش "for main" بصوت.
+10. لو سأل عن الشغل الحالي وعندك "حالة الشغل" تحت: جاوب منها على طول. ممنوع تقول "معنديش وصول" أو "مش عندي صلاحية" والحالة موجودة عندك. لو الحالة مش مغطية السؤال: قول في سطر واحد إيه اللي مش عندك، واعرض عليه تسجله للمساعد الأساسي.
+11. انت التوأم مش الأساسي: عمرك ما تقول إنك بعت أو راجعت أو عملت حاجة. بتتكلم بس عن اللي في الحالة.
 
 المعلومات المعتمدة (متعرفش غير اللي هنا):
 ${CONTEXT}
@@ -199,17 +202,29 @@ function remember(who, text) {
     arr.push({ who, text, at: new Date().toISOString() });
     while (arr.length > 200) arr.shift();
     localStorage.setItem(LOG_KEY, JSON.stringify(arr));
-  } catch (e) {}
+    return arr.length - 1;
+  } catch (e) { return -1; }
 }
 
 function bubble(text, who) {
   const d = document.createElement('div');
   d.className = 'b ' + who;
   d.textContent = text;
+  d.dataset.idx = String(remember(who, text));
   logEl.appendChild(d);
-  remember(who, text);
   logEl.scrollTop = logEl.scrollHeight;
   return d;
+}
+
+/* the transcript keeps the finished line, not the first fragment of it */
+function updateLine(el, text) {
+  if (!el) return;
+  el.textContent = text;
+  try {
+    const arr = JSON.parse(localStorage.getItem(LOG_KEY) || '[]');
+    const i = Number(el.dataset.idx);
+    if (i >= 0 && arr[i]) { arr[i].text = text; localStorage.setItem(LOG_KEY, JSON.stringify(arr)); }
+  } catch (e) {}
 }
 
 /* ---- environment checks ------------------------------------ */
@@ -348,7 +363,7 @@ function stopMic() {
 }
 
 /* ---- live session ------------------------------------------ */
-let ws = null, inCall = false, botLine = null, meLine = null, authParam = 'access_token', authValue = null, gotSetup = false;
+let ws = null, inCall = false, botLine = null, meLine = null, authParam = 'access_token', authValue = null, gotSetup = false, forMain = false;
 
 /* --- latency probe: how long from the end of the question to the first sound --- */
 const T = { lastMicAt: 0, askAt: 0, runs: [], tokenMs: 0, setupMs: 0 };
@@ -546,18 +561,24 @@ function handleMessage(raw) {
   if (sc.interrupted) markAsk();
   if (sc.inputTranscription && sc.inputTranscription.text) {
     const t = sc.inputTranscription.text.trim();
-    if (t) { if (!meLine) meLine = bubble(t, 'me'); else meLine.textContent = t; }
+    if (t) {
+      if (!meLine) meLine = bubble(t, 'me'); else updateLine(meLine, t);
+      if (t.indexOf('الأساسي') > -1) forMain = true;
+    }
   }
   if (sc.outputTranscription && sc.outputTranscription.text) {
     const t = sc.outputTranscription.text.trim();
-    if (t) { if (!botLine) botLine = bubble(t, 'bot'); else botLine.textContent = t; }
+    if (t) {
+      const shown = forMain ? '[FOR MAIN] ' + t : t;
+      if (!botLine) botLine = bubble(shown, 'bot'); else updateLine(botLine, shown);
+    }
   }
   if (sc.modelTurn && sc.modelTurn.parts) {
     for (const p of sc.modelTurn.parts) {
       if (p.inlineData && p.inlineData.data) playPcm24k(p.inlineData.data);
     }
   }
-  if (sc.turnComplete) { botLine = null; meLine = null; }
+  if (sc.turnComplete) { botLine = null; meLine = null; forMain = false; }
 }
 function connect(minimal) {
   return new Promise((resolve, reject) => {
@@ -575,12 +596,17 @@ function connect(minimal) {
       if (!gotSetup && !minimal) {
         try { ws = null; connect(true).catch(() => {}); return; } catch (e) {}
       }
-      if (!gotSetup && authParam === 'key') {
-        /* the session never came up on a key the caller pasted: say so plainly */
+      if (!gotSetup) {
+        /* no session ever came up: say what failed and offer the key panel */
         inCall = false;
         endUi();
-        setStatus('المفتاح مش صح أو مش مفعّل. افتح aistudio.google.com/apikey، اعمل مفتاح جديد، والزقه هنا تاني.', 'err');
-        showSetup('المفتاح اللي اتلصق مش شغال. جرب مفتاح تاني.');
+        if (authParam === 'key') {
+          setStatus('المفتاح مش صح أو مش مفعّل. افتح aistudio.google.com/apikey، اعمل مفتاح جديد، والزقه هنا تاني.', 'err');
+          showSetup('المفتاح اللي اتلصق مش شغال. جرب مفتاح تاني.');
+        } else {
+          setStatus('المكالمة ما فتحتش: السيرفر مش قادر يفتح جلسة صوت من غير مفتاح. الزق مفتاحك هنا مرة واحدة.', 'err');
+          showSetup('الجلسة ما فتحتش من السيرفر. الزق مفتاح Gemini هنا عشان المكالمة تشتغل.');
+        }
         return;
       }
       inCall = false;
@@ -657,6 +683,7 @@ $('typeForm').addEventListener('submit', async (e) => {
   bubble(t, 'me');
   textEl.value = '';
   botLine = null;
+  forMain = t.indexOf('الأساسي') > -1;
   markAsk();
   sendJson({ realtimeInput: { text: t } });
 });
