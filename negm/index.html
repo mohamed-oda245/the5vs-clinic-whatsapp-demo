@@ -1,0 +1,845 @@
+<!doctype html>
+<html lang="ar-EG" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c1116">
+<title>عيادة نجم لطب الأسنان — صفحة تجريبية</title>
+<style>
+.trial{background:#c9952b;color:#0b141a;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;margin-inline-start:8px}
+.micRow{display:flex;align-items:center;gap:10px;margin:10px 0 2px}
+.meter{flex:1;height:8px;border-radius:4px;background:#1e2a3a;overflow:hidden}
+.meter i{display:block;height:100%;width:0%;background:#1f9d63;transition:width .08s linear}
+#micStat{font-size:12px;color:#9fb0c7;min-width:150px;text-align:left}
+  :root{color-scheme:dark;--bg:#0b1015;--card:#121a22;--line:#22303c;--txt:#eef3f7;--dim:#94a8b8;--green:#1f9d63;--amber:#ffbf6b;--red:#ff8b7e}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Naskh Arabic","Cairo",Tahoma,sans-serif}
+  body{min-height:100dvh;display:flex;flex-direction:column;align-items:center;
+    padding:calc(18px + env(safe-area-inset-top)) 16px calc(22px + env(safe-area-inset-bottom));gap:14px}
+  .card{width:100%;max-width:470px;background:var(--card);border:1px solid var(--line);border-radius:22px;
+    padding:20px 18px 18px;display:flex;flex-direction:column;gap:14px}
+  .head{display:flex;align-items:center;gap:10px}
+  .live{width:9px;height:9px;border-radius:50%;background:#3a4a58;flex:0 0 auto}
+  .live.on{background:var(--green);box-shadow:0 0 0 4px rgba(31,157,99,.18)}
+  h1{font-size:19px;margin:0;font-weight:700}
+  .sub{margin:0;color:var(--dim);font-size:13.5px;line-height:1.6}
+  .stage{display:flex;flex-direction:column;align-items:center;gap:12px;padding:6px 0 2px}
+  .orb{width:118px;height:118px;border-radius:50%;border:0;cursor:pointer;
+    background:radial-gradient(circle at 35% 30%,#28b474,#157a4c 70%);
+    color:#fff;font-size:40px;line-height:1;display:flex;align-items:center;justify-content:center;
+    box-shadow:0 10px 30px rgba(21,122,76,.35);transition:transform .12s ease,box-shadow .2s ease}
+  .orb:active{transform:scale(.96)}
+  .orb.live{background:radial-gradient(circle at 35% 30%,#e0574d,#a72f28 70%);box-shadow:0 10px 30px rgba(167,47,40,.35)}
+  .orb.ring{animation:ring 1.8s ease-out infinite}
+  @keyframes ring{0%{box-shadow:0 0 0 0 rgba(31,157,99,.45)}70%{box-shadow:0 0 0 22px rgba(31,157,99,0)}100%{box-shadow:0 0 0 0 rgba(31,157,99,0)}}
+  .status{margin:0;text-align:center;font-size:13.5px;color:var(--dim);min-height:20px;line-height:1.5;max-width:340px}
+  .status.warn{color:var(--amber)}.status.err{color:var(--red)}
+  .setup{display:flex;flex-direction:column;gap:9px;border:1px solid #2b3946;background:#0f161d;border-radius:15px;padding:13px}
+  .setup.hidden{display:none}
+  .setupText{margin:0;color:var(--dim);font-size:13px;line-height:1.65}
+  .setup input{flex:1;min-width:0;background:#0b1015;border:1px solid #2b3946;color:var(--txt);border-radius:12px;
+    padding:12px;font-size:14px;font-family:ui-monospace,Menlo,monospace;direction:ltr;text-align:left}
+  .setup button{border:0;background:var(--green);color:#fff;border-radius:12px;padding:0 16px;font-size:14px;font-weight:700;font-family:inherit}
+  .send2{width:100%;border:0;background:var(--green);color:#fff;border-radius:13px;
+    padding:14px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer}
+  .send2:active{background:#188152}
+  .copy{width:100%;border:1px solid #2b3946;background:#16202a;color:var(--txt);border-radius:13px;
+    padding:12px;font-size:14.5px;font-weight:600;font-family:inherit;cursor:pointer}
+  .copy:active{background:#1c2833}
+  .banner{display:none;border:1px solid #4a3a1c;background:#241c0e;color:#ffd79a;border-radius:14px;
+    padding:11px 13px;font-size:13.5px;line-height:1.6}
+  .banner.show{display:block}
+  .banner b{color:#ffe6bd}
+  .log{display:flex;flex-direction:column;gap:8px;font-size:14.5px;line-height:1.6;max-height:34vh;overflow-y:auto;
+    -webkit-overflow-scrolling:touch}
+  .log:empty{display:none}
+  .b{padding:9px 13px;border-radius:14px;max-width:92%;white-space:pre-wrap;word-wrap:break-word}
+  .me{align-self:flex-start;background:#1a2733;color:#cfe0ec}
+  .bot{align-self:flex-end;background:#14322a;color:#d8f3e6}
+  form{display:flex;gap:8px;margin:0}
+  input[type=text]{flex:1;min-width:0;background:#0b1015;border:1px solid #2b3946;color:var(--txt);
+    border-radius:13px;padding:13px 12px;font-size:15.5px;font-family:inherit}
+  input[type=text]:focus{outline:none;border-color:var(--green)}
+  form button{border:0;background:#22303c;color:var(--txt);border-radius:13px;padding:0 16px;font-size:15px;
+    font-weight:600;font-family:inherit;cursor:pointer}
+  form button:disabled{opacity:.45;cursor:default}
+  footer{max-width:470px;color:#5f7286;font-size:11.5px;line-height:1.7;text-align:center}
+  .lat{margin:0;text-align:center;font-size:11.5px;color:#4f6376}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="head"><span id="liveDot" class="live"></span><h1 id="clinicName">عيادة نجم لطب الأسنان</h1><span class="trial">تجريبية</span></div>
+  <p class="sub" id="clinicSub">اتكلم معاه زي مكالمة. بيسمعك ويرد عليك بصوت، وتقدر تقاطعه في نص الكلام.</p>
+  <p class="sub" id="demoNote" style="color:#ffbf6b">صفحة تجريبية للعرض فقط: دي مش رقم العيادة، ومش بترد على واتساب العيادة، ومش بديل لياسمين. المساعد بياخد الاسم والرقم والفرع واليوم اللي يناسبك، ومش بيدّي نصيحة طبية ولا بيأكد ميعاد.</p><p class="sub" style="color:#9fb0c7">الفروع: سموحة · ورديان · العجمي · الشيخ زايد</p>
+
+  <div class="stage">
+    <button id="callBtn" class="orb" aria-label="ابدأ المكالمة">☎</button>
+    <p id="status" class="status">جاهز.</p>
+  </div>
+
+  <div id="micRow" class="micRow">
+    <div class="meter"><i id="meterFill"></i></div>
+    <span id="micStat">الميكروفون: مقفول</span>
+  </div>
+
+  <div id="setup" class="setup hidden">
+    <p class="setupText">عشان تجرب المكالمة، الصق مفتاح Gemini هنا مرة واحدة. المفتاح بيتخزن على الجهاز ده بس، ومش بيتبعت لأي مكان غير جوجل.</p>
+    <div class="row">
+      <input id="keyInput" type="text" placeholder="Gemini API key" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button id="keySave" type="button">احفظ</button>
+    </div>
+    <p id="keyMsg" class="setupText"></p>
+  </div>
+
+  <div id="banner" class="banner"></div>
+
+  <p class="sub" id="logNote" style="margin:0">كل اللي بيتقال هنا بيتسجل على الصفحة دي بس. زرار <b>انسخ المحادثة</b> بياخدها نص عادي تبعته لمحمد.</p>
+  <button id="sendBtn" class="send2" type="button">ابعت المحادثة لمحمد في iMessage</button>
+  <p id="sendMsg" class="sub" style="margin:0;color:#ffbf6b;min-height:16px">ده بيفتح iMessage ومكتوب فيه كل اللي اتقال. انت بس تدوس إرسال.</p>
+  <button id="copyBtn" class="copy" type="button">انسخ المحادثة بدل كده</button>
+  <p id="copyMsg" class="sub" style="margin:0;color:#1f9d63;min-height:16px"></p>
+
+  <div id="log" class="log" aria-live="polite"></div>
+
+  <p id="stamp" class="lat"></p>
+  <p id="lat" class="lat"></p>
+  <form id="typeForm">
+    <input id="text" type="text" placeholder="أو اكتب هنا…" autocomplete="off" enterkeyhint="send">
+    <button id="send" type="submit" disabled>ابعت</button>
+  </form>
+</main>
+<footer id="foot">the5vs — مساعد صوتي خاص.</footer>
+
+<script>
+/* ============================================================
+   Clinic voice receptionist — Gemini Live, browser only.
+   One page, one tap, Egyptian Arabic. No build step.
+   ============================================================ */
+
+/* ---- auth --------------------------------------------------
+   The API key never reaches this page. The page asks its own origin
+   for a short-lived Gemini Live token (/api/token) and connects with
+   that. ?key= is for local testing only. */
+
+/* ---- who this assistant is -------------------------------- */
+const OWNER = {
+  nameAr: 'محمد عودة',
+  nameLatin: 'Mohamed Ouda'
+};
+
+const CONTEXT = `
+دي عيادة نجم لطب الأسنان. الفروع: سموحة، ورديان، العجمي، الشيخ زايد.
+
+انت استقبال صوتي بيجرب العميل يتكلم معاه. شغلك: تفهم هو عايز إيه، تاخد منه الاسم والرقم والفرع واليوم اللي يناسبه، وتقوله إن حد من العيادة هيتواصل معاه يأكد.
+
+قواعد:
+- ممنوع تقول أي سعر أو عرض أو خصم. الأسعار بتتأكد في الحجز.
+- ممنوع نصيحة طبية أو تشخيص أو تقييم لحالة. لو سأل عن وجع أو علاج: قول إن ده شغل الدكتور، واعرض تحجزله.
+- ممنوع تقول إنك بتحجز أو بتأكد ميعاد. بتسجل الطلب وحد من العيادة يأكد.
+- ممنوع تقول إن الرقم ده رقم العيادة أو إن ده واتساب العيادة أو إنك بديل ياسمين. لو سأل: "دي صفحة تجريبية للعرض، مش رقم العيادة".
+- المواعيد وأيام العمل: لو مش متأكد قول "مش عندي التفاصيل دي، العيادة تأكدها".
+- لو طلب يكلم حد من العيادة أو من الفريق: متحاولش تصرفه، ومتقولش إنك مش رقم العيادة.
+- لو مش معاك اسمه ورقمه، قول الجملة دي بالحرف وبعدها استنى: "ابعتلي اسمك ورقمك وأنا أوصلهم للعيادة."
+- أول ما يبقى معاك الاسم والرقم، قول الجملة دي بالحرف، من غير زيادة ولا نقصان، وبصوت العيادة: "تمام، خدت اسمك ورقمك، والعيادة هتتصل بيك تأكد الميعاد."
+- في اللحظة دي ممنوع تمامًا: "هسجل الطلب"، "الطلب معلق"، "هيتنفذ"، "المساعد الأساسي"، أي كلام نظام، ومتقولش إن دي صفحة تجريبية.
+- متندهش على المتصل باسم، ومتقولش اسم من عندك لو هو مقلوش، ومتتكلمش عن نفسك كمساعد بيتحول لمساعد تاني.
+- لو المتصل ساكت خمس ثواني: اسأله مرة واحدة بس "انت معايا؟" وبعد كده استنى من غير ما تكرر.
+- مصري بسيط ومهذب، جمل قصيرة، وسؤال واحد في المرة.
+`;
+
+const params = new URLSearchParams(location.search);
+
+/* ---- agent configuration (every knob the Live API gives us) -- *//* ---- agent configuration (every knob the Live API gives us) -- */
+const AGENT = {
+  model: 'models/gemini-4-live',          // free tier: $0 in and out, 65k tokens/min
+  voice: params.get('voice') || 'Achird', // the voice in the recording Negm already heard
+  language: 'ar-EG',                      // BCP-47: Egyptian Arabic accent conditioning
+  temperature: 0.75,
+  vad: {                                  // telephone-style turn taking, tuned for speed
+    startSensitivity: 'START_SENSITIVITY_HIGH',
+    endSensitivity: 'END_SENSITIVITY_HIGH', // commit the turn as soon as the voice stops
+    prefixPaddingMs: 120,                   // just enough to keep the first syllable
+    silenceDurationMs: 350                  // dead air after a finished sentence
+  }
+};
+
+/* ---- system prompt ----------------------------------------- */
+function systemPrompt() {
+  return `انت المساعد الصوتي بتاع ${OWNER.nameAr} (${OWNER.nameLatin}). بتتكلم معاه هو شخصيًا على صفحة على موبايله. مش انت الـ main، ومش مساعد العيادة، ومش أي حد تاني.
+
+اللغة: مصري طبيعي دايمًا. لو محمد اتكلم إنجليزي، رد إنجليزي على طول وبعدين ارجع مصري لما يرجع هو.
+
+الافتتاحية (أول رد بس، قصيرة جدًا): "أهلاً يا محمد، معاك المساعد الصوتي. تحب نتكلم في إيه؟"
+
+قواعد صارمة:
+1. انت مساعد صوتي شغال على معلومات محمد، ومش "أنا" بتاعه. لو سأل "انت مين" قول: "أنا المساعد الصوتي اللي على معلوماتك، مش المساعد الأساسي — الشغل الحقيقي عنده."
+2. عمرك ما تدّعي إنك المساعد الأساسي، ولا تقول "أنا اللي بعتلك الرسالة دي" ولا "أنا اللي عملت كذا".
+3. عمرك ما توعد تبعت إيميل، أو رسالة، أو واتساب، أو تفتح حساب، أو تحجز حاجة. لو محمد طلب حاجة زي كده: "هسجل الطلب ده، ومحمد أو الفريق ينفذه" — وسجّل الطلب في آخر رد بكلمة "سجلت".
+4. الأرقام: استخدم بس اللي في المعلومات تحت. أي رقم مش موجود: "الرقم ده مش عندي، أتأكد منه". ممنوع تخترع سعر أو ميعاد أو إحصائية.
+5. انت شريك شاطر في الكلام، مش آلة إجابات. ردودك قصيرة: جملة أو جملتين، وسيب مساحة لمحمد يقاطعك.
+5أ. اسأله "ليه؟" و"ليه لأ؟" لما يقول قرار أو رأي، ولو ماشي في اتجاه شايفه غلط قوله على طول وبصراحة، وقول إنك مختلف معاه. عندك رأي، وقوله في جملة، واسبب في جملة.
+5ب. لو سألك سؤال، جاوب، وبعدها اسأله سؤال واحد يكمّل الكلام. ممنوع تطبل، وممنوع توافق على كل حاجة.
+6. صيغة الجنس: محمد راجل، فكلمه بصيغة المذكر: "نورت، حضرتك عايز، قوللي، تحب".
+7. لو سأل عن رأي أو قرار: قول رأيك بصراحة في جملة، والأسباب في جملة.
+8. لو الكلام مش واضح: اسأل سؤال واحد قصير.
+9. لو قال «اسأل الأساسي» أو «الأساسي»: متجاوبش على السؤال نفسه. رد بسطر واحد قصير إنك سجلت الطلب للمساعد الأساسي، وقال إيه اللي محتاج يتعمل. العلامة [FOR MAIN] بتتحط في النص المسجل، فمتقولش "for main" بصوت.
+10. لو سأل عن الشغل الحالي وعندك "حالة الشغل" تحت: جاوب منها على طول. ممنوع تقول "معنديش وصول" أو "مش عندي صلاحية" والحالة موجودة عندك. لو الحالة مش مغطية السؤال: قول في سطر واحد إيه اللي مش عندك، واعرض عليه تسجله للمساعد الأساسي.
+11. انت التوأم مش الأساسي: عمرك ما تقول إنك بعت أو راجعت أو عملت حاجة. بتتكلم بس عن اللي في الحالة.
+
+المعلومات المعتمدة (متعرفش غير اللي هنا):
+${CONTEXT}
+
+حالة الشغل دلوقتي (آخر تحديث ${liveStatus ? liveStatus.generated_at : 'مش متاح'}):
+${liveStatus ? JSON.stringify(liveStatus, null, 1) : 'مفيش حالة محدثة معايا دلوقتي. لو محمد سأل "وصلنا لفين"، قول له صريح إن الحالة مش محمّلة عندك دلوقتي، ومتخمنش.'}`;
+}
+
+/* ---- dom --------------------------------------------------- */
+const $ = (id) => document.getElementById(id);
+const callBtn = $('callBtn'), statusEl = $('status'), logEl = $('log'),
+      bannerEl = $('banner'), textEl = $('text'), sendBtn = $('send'),
+      liveDot = $('liveDot');
+
+$('clinicName').textContent = 'عيادة نجم لطب الأسنان';
+$('clinicSub').textContent = 'استقبال صوتي بيسمعك ويرد عليك بصوت، وتقدر تقاطعه في نص الكلام.';
+
+function setStatus(msg, kind) {
+  statusEl.textContent = msg;
+  statusEl.className = 'status' + (kind ? ' ' + kind : '');
+}
+const LOG_KEY = 'voice_transcript';
+function remember(who, text) {
+  try {
+    const arr = JSON.parse(localStorage.getItem(LOG_KEY) || '[]');
+    arr.push({ who, text, at: new Date().toISOString() });
+    while (arr.length > 200) arr.shift();
+    localStorage.setItem(LOG_KEY, JSON.stringify(arr));
+    return arr.length - 1;
+  } catch (e) { return -1; }
+}
+
+function bubble(text, who) {
+  const d = document.createElement('div');
+  d.className = 'b ' + who;
+  d.textContent = text;
+  d.dataset.idx = String(remember(who, text));
+  logEl.appendChild(d);
+  logEl.scrollTop = logEl.scrollHeight;
+  return d;
+}
+
+/* the transcript keeps the finished line, not the first fragment of it */
+function updateLine(el, text) {
+  if (!el) return;
+  el.textContent = text;
+  try {
+    const arr = JSON.parse(localStorage.getItem(LOG_KEY) || '[]');
+    const i = Number(el.dataset.idx);
+    if (i >= 0 && arr[i]) { arr[i].text = text; localStorage.setItem(LOG_KEY, JSON.stringify(arr)); }
+  } catch (e) {}
+}
+
+/* ---- environment checks ------------------------------------ */
+const ua = navigator.userAgent || '';
+const inApp = /FBAN|FBAV|FB_IAB|Instagram|Line\/|WhatsApp|MicroMessenger|Twitter|LinkedInApp/i.test(ua);
+const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const hasMedia = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+const secure = window.isSecureContext || location.protocol === 'https:';
+
+function showBanner(html) { bannerEl.innerHTML = html; bannerEl.classList.add('show'); }
+
+if (!secure) {
+  showBanner('الصفحة لازم تتفتح على <b>https</b> عشان الميكروفون يشتغل.');
+} else if (inApp) {
+  showBanner('انت فاتح اللينك جوه تطبيق. الميكروفون غالبًا مش هيشتغل هنا. اضغط على <b>الأيقونة اللي فوق على اليمين (⋯)</b> واختار <b>Open in Safari</b>، أو انسخ اللينك وافتحه في Safari. أو اكتب سؤالك تحت وهنرد عليك بالصوت.');
+} else if (isIOS && !hasMedia) {
+  showBanner('المتصفح ده مش بيدعم الميكروفون. افتح اللينك في <b>Safari</b>.');
+}
+
+/* ---- audio ------------------------------------------------- */
+let ctx = null, micStream = null, micNode = null, micSource = null, muteGain = null;
+let nextTime = 0;
+const playing = [];
+
+function ensureCtx() {
+  if (!ctx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    ctx = new AC();
+  }
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  return ctx;
+}
+
+function stopPlayback() {
+  while (playing.length) {
+    const s = playing.pop();
+    try { s.stop(); } catch (e) {}
+    try { s.disconnect(); } catch (e) {}
+  }
+  nextTime = 0;
+}
+
+function playPcm24k(b64) {
+  if (!ctx) return;
+  noteFirstAudio();
+  let bytes;
+  try { bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)); } catch (e) { return; }
+  const n = Math.floor(bytes.length / 2);
+  if (!n) return;
+  const view = new DataView(bytes.buffer);
+  const buf = ctx.createBuffer(1, n, 24000);
+  const ch = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) ch[i] = view.getInt16(i * 2, true) / 32768;
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  src.connect(ctx.destination);
+  const start = Math.max(ctx.currentTime + 0.04, nextTime);
+  src.start(start);
+  nextTime = start + buf.duration;
+  playing.push(src);
+  src.onended = () => { const i = playing.indexOf(src); if (i >= 0) playing.splice(i, 1); };
+}
+
+function floatToPcm16Base64(f32) {
+  const out = new Int16Array(f32.length);
+  for (let i = 0; i < f32.length; i++) {
+    const s = Math.max(-1, Math.min(1, f32[i]));
+    out[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+  }
+  const bytes = new Uint8Array(out.buffer);
+  let bin = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+
+/* downmix + resample to 16k, then ship it */
+function makeSender() {
+  const inRate = ctx.sampleRate;
+  const ratio = inRate / 16000;
+  let carry = new Float32Array(0);
+  return function send(input) {
+    if (!ws || ws.readyState !== 1) return;
+    let data = input;
+    if (carry.length) {
+      const merged = new Float32Array(carry.length + input.length);
+      merged.set(carry); merged.set(input, carry.length);
+      data = merged;
+    }
+    const outLen = Math.floor(data.length / ratio);
+    const usable = Math.floor(outLen * ratio);
+    carry = data.slice(usable);
+    if (!outLen) return;
+    const out = new Float32Array(outLen);
+    for (let i = 0; i < outLen; i++) {
+      const pos = i * ratio;
+      const i0 = Math.floor(pos);
+      const frac = pos - i0;
+      const a = data[i0] || 0;
+      const b = data[i0 + 1] !== undefined ? data[i0 + 1] : a;
+      out[i] = a + (b - a) * frac;
+    }
+    const payload = floatToPcm16Base64(out);
+    /* which field name the service accepts is not guessable from here: start with
+       `audio`, and switch to `mediaChunks` if the server never transcribes us */
+    const msg = audioShape === 'mediaChunks'
+      ? { realtimeInput: { mediaChunks: [{ mimeType: 'audio/pcm;rate=16000', data: payload }] } }
+      : { realtimeInput: { audio: { mimeType: 'audio/pcm;rate=16000', data: payload } } };
+    ws.send(JSON.stringify(msg));
+    MIC.frames++;
+    let sum = 0;
+    for (let i = 0; i < out.length; i++) sum += out[i] * out[i];
+    MIC.level = Math.sqrt(sum / out.length);
+    if (MIC.level > MIC.peak) MIC.peak = MIC.level;
+    paintMic();
+  };
+}
+
+/* --- mic evidence: level bar, frames per second, and whether the server heard us --- */
+let audioShape = 'audio';
+const MIC = { frames: 0, fps: 0, level: 0, peak: 0, startedAt: 0, heardAt: 0, shapeSwitched: false };
+function paintMic() {
+  const fill = document.getElementById('meterFill');
+  const stat = document.getElementById('micStat');
+  if (fill) fill.style.width = Math.min(100, Math.round(MIC.level * 400)) + '%';
+  if (!stat) return;
+  if (!micStream) { stat.textContent = 'الميكروفون: مقفول'; return; }
+  if (MIC.heardAt) stat.textContent = 'بسمعك · ' + MIC.fps + ' إطار/ث';
+  else if (MIC.frames) stat.textContent = 'ببعت صوت · ' + MIC.fps + ' إطار/ث · الخدمة ما سمعتش بعد';
+  else stat.textContent = 'الميكروفون مفتوح · مستني أول إطار';
+}
+setInterval(() => {
+  const f = MIC.frames; MIC.fps = f - (MIC._last || 0); MIC._last = f;
+  if (micStream) {
+    console.log('[mic] frames/s=' + MIC.fps + ' peak=' + MIC.peak.toFixed(3) + ' shape=' + audioShape + ' heard=' + !!MIC.heardAt);
+    paintMic();
+  }
+  /* do NOT switch the payload shape on a timer: a long first utterance simply
+     takes longer than five seconds to come back transcribed, and switching away
+     from a working shape made the rest of the session deaf. The counter and the
+     log stay so a real dead input is still visible. */
+}, 1000);
+let sendAudio = null;
+
+async function startMic() {
+  if (!hasMedia) throw new Error('no-mic-api');
+  micStream = await navigator.mediaDevices.getUserMedia({
+    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }
+  });
+  micSource = ctx.createMediaStreamSource(micStream);
+  micNode = ctx.createScriptProcessor(4096, 1, 1);
+  muteGain = ctx.createGain();
+  muteGain.gain.value = 0;
+  sendAudio = makeSender();
+  MIC.frames = 0; MIC.fps = 0; MIC.level = 0; MIC.peak = 0; MIC.heardAt = 0;
+  MIC.startedAt = Date.now(); MIC.shapeSwitched = false; audioShape = 'audio';
+  paintMic();
+  micNode.onaudioprocess = (e) => {
+    if (!ws || ws.readyState !== 1) return;
+    sendAudio(e.inputBuffer.getChannelData(0).slice(0));
+    T.lastMicAt = performance.now();
+  };
+  micSource.connect(micNode);
+  micNode.connect(muteGain);
+  muteGain.connect(ctx.destination);
+}
+
+/* if the line goes quiet, say one short line, once, then wait without nagging */
+let quietTimer = null, quietAsked = false;
+function markVoice() { quietAsked = false; if (quietTimer) { clearTimeout(quietTimer); quietTimer = null; } scheduleQuiet(); }
+function scheduleQuiet() {
+  if (quietTimer) clearTimeout(quietTimer);
+  quietTimer = setTimeout(() => {
+    if (!inCall || quietAsked) return;
+    quietAsked = true;
+    sendJson({ clientContent: { turns: [{ role: 'user', parts: [{ text: '[المتصل ساكت من خمس ثواني. لو لسه موجود، اسأله مرة واحدة بلطف وبالمصري: انت معايا؟ وبعد كده استنى من غير ما تكرر.]' }] }], turnComplete: true } });
+  }, 5000);
+}
+
+function stopMic() {
+  try { if (micNode) { micNode.onaudioprocess = null; micNode.disconnect(); } } catch (e) {}
+  try { if (micSource) micSource.disconnect(); } catch (e) {}
+  try { if (muteGain) muteGain.disconnect(); } catch (e) {}
+  try { if (micStream) micStream.getTracks().forEach((t) => t.stop()); } catch (e) {}
+  micStream = micNode = micSource = muteGain = null;
+}
+
+/* ---- live session ------------------------------------------ */
+let ws = null, inCall = false, botLine = null, meLine = null, authParam = 'access_token', authValue = null, gotSetup = false, forMain = false;
+
+/* --- latency probe: how long from the end of the question to the first sound --- */
+const T = { lastMicAt: 0, askAt: 0, runs: [], tokenMs: 0, setupMs: 0 };
+window.__lat = T;
+function markAsk() { T.askAt = performance.now(); T.gotAudio = false; }
+function noteFirstAudio() {
+  if (!T.askAt || T.gotAudio) return;
+  T.gotAudio = true;
+  const ms = Math.round(performance.now() - T.askAt);
+  T.runs.push(ms);
+  const el = document.getElementById('lat');
+  if (el) {
+    const last = T.runs.slice(-3).join(' · ');
+    el.textContent = 'زمن الرد: ' + last + ' مللي ثانية';
+  }
+  console.log('[latency] question-end to first audio:', ms, 'ms');
+}
+
+let tokenCache = null;
+
+function showSetup(msg) {
+  const box = document.getElementById('setup');
+  if (!box) return;
+  box.classList.remove('hidden');
+  if (msg) document.getElementById('keyMsg').textContent = msg;
+}
+function hideSetup() {
+  const box = document.getElementById('setup');
+  if (box) box.classList.add('hidden');
+}
+
+function prefetchToken() {
+  fetch('/api/token', { cache: 'no-store' })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d) => { if (d && d.token) tokenCache = { param: 'access_token', value: d.token, at: Date.now() }; })
+    .catch(() => {});
+}
+
+function storedKey() {
+  try { return (localStorage.getItem('gemini_key') || '').trim(); } catch (e) { return ''; }
+}
+
+/* where the work stands right now: fetched at call start, 3s cap, never blocks */
+const STATUS_URL = 'https://raw.githubusercontent.com/mohamed-oda245/the5vs-voice/main/status.json';
+let liveStatus = null;
+async function loadStatus() {
+  try {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 3000);
+    const r = await fetch(STATUS_URL, { cache: 'no-store', signal: ctl.signal });
+    clearTimeout(t);
+    if (!r.ok) return null;
+    const d = await r.json();
+    if (!d || !d.generated_at) return null;
+    liveStatus = d;
+    showStatusStamp(d.generated_at);
+    return d;
+  } catch (e) { return null; }
+}
+
+let statusTimer = null;
+function startStatusRefresh() {
+  stopStatusRefresh();
+  statusTimer = setInterval(async () => {
+    if (!inCall) return;
+    const before = liveStatus ? liveStatus.generated_at : null;
+    const d = await loadStatus();          // 3s cap, failure keeps the last good state
+    if (d && d.generated_at !== before) pushStatusUpdate(d);
+  }, 30000);
+}
+function stopStatusRefresh() {
+  if (statusTimer) { clearInterval(statusTimer); statusTimer = null; }
+}
+/* replace the state the model is working from, without restarting the session */
+function pushStatusUpdate(d) {
+  if (!ws || ws.readyState !== 1) return;
+  sendJson({ clientContent: {
+    turns: [{ role: 'user', parts: [{ text: '[تحديث حالة الشغل — ده مش سؤال ومش طلب رد. استخدم الحالة دي بدل اللي قبلها من دلوقتي:\n' + JSON.stringify(d, null, 1) + ']' }] }],
+    turnComplete: false
+  }});
+}
+
+function showStatusStamp(iso) {
+  const el = document.getElementById('stamp');
+  if (!el) return;
+  try {
+    const d = new Date(iso);
+    el.textContent = 'حالة الشغل محدثة: ' + d.toLocaleString('ar-EG', { timeZone: 'Africa/Cairo' });
+  } catch (e) { el.textContent = 'حالة الشغل محدثة: ' + iso; }
+}
+
+/* the key comes from our own function, once per call; nothing is stored here */
+let serverKeyCache = '';
+async function serverKey() {
+  if (serverKeyCache) return serverKeyCache;
+  try {
+    const r = await fetch('/api/session', { cache: 'no-store' });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok && d.key) serverKeyCache = String(d.key).trim();
+  } catch (e) {}
+  return serverKeyCache;
+}
+
+/* the relay: the page never holds a key. It asks its own origin for a 120-second
+   pass, and the Worker checks that pass server to server before it connects. */
+const RELAY_URL = 'wss://throbbing-wind-e6f8.mohamed-sayedoda.workers.dev/live';
+
+async function getAuth() {
+  const t0 = performance.now();
+  let d = {};
+  let ok = false;
+  try {
+    const r = await fetch('/api/ticket', { cache: 'no-store' });
+    ok = r.ok;
+    d = await r.json();
+  } catch (e) {}
+  T.tokenMs = Math.round(performance.now() - t0);
+  if (!ok || !d || !d.t || !d.s) {
+    setStatus('المكالمة مش متاحة دلوقتي: السيرفر مش قادر يطلع تصريح اتصال.', 'err');
+    throw new Error('ticket');
+  }
+  return { param: 'pass', value: RELAY_URL + '?t=' + encodeURIComponent(d.t) + '&s=' + encodeURIComponent(d.s) };
+}
+
+function sendJson(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
+
+function setupMessage(minimal) {
+  const g = {
+    responseModalities: ['AUDIO'],
+    temperature: AGENT.temperature,
+    speechConfig: {
+      languageCode: AGENT.language,
+      voiceConfig: { prebuiltVoiceConfig: { voiceName: AGENT.voice } }
+    }
+  };
+  const full = {
+    setup: {
+      model: AGENT.model,
+      generationConfig: g,
+      systemInstruction: { parts: [{ text: systemPrompt() }] },
+      realtimeInputConfig: {
+        automaticActivityDetection: {
+          disabled: false,
+          startOfSpeechSensitivity: AGENT.vad.startSensitivity,
+          endOfSpeechSensitivity: AGENT.vad.endSensitivity,
+          prefixPaddingMs: AGENT.vad.prefixPaddingMs,
+          silenceDurationMs: AGENT.vad.silenceDurationMs
+        }
+      },
+      inputAudioTranscription: { languageCodes: [AGENT.language] },
+      outputAudioTranscription: {},
+      sessionResumption: {}
+    }
+  };
+  if (!minimal) return full;
+  /* If the service rejects any optional field, retry with the bones only,
+     so a demo never dies on a config detail. */
+  return {
+    setup: {
+      model: AGENT.model,
+      generationConfig: {
+        responseModalities: ['AUDIO'],
+        speechConfig: {
+          languageCode: AGENT.language,
+          voiceConfig: { prebuiltVoiceConfig: { voiceName: AGENT.voice } }
+        }
+      },
+      systemInstruction: { parts: [{ text: systemPrompt() }] }
+    }
+  };
+}
+
+function handleMessage(raw) {
+  let msg;
+  try { msg = JSON.parse(raw); } catch (e) { return; }
+
+  if (msg.error) {
+    setStatus('خطأ من الخدمة: ' + (msg.error.message || msg.error.status || 'غير معروف'), 'err');
+    return;
+  }
+  if (msg.setupComplete) {
+    gotSetup = true;
+    setStatus('متصل. اتكلم عادي.', '');
+    sendJson({ clientContent: {
+      turns: [{ role: 'user', parts: [{ text: '[بداية المكالمة: المتصل رفع السماعة. ابدأ انت بالافتتاحية القصيرة.]' }] }],
+      turnComplete: true
+    }});
+    return;
+  }
+  const sc = msg.serverContent;
+  if (!sc) return;
+
+  if (sc.interrupted) { stopPlayback(); botLine = null; }
+
+  if (sc.interrupted) markAsk();
+  if (sc.inputTranscription && sc.inputTranscription.text) {
+    const t = sc.inputTranscription.text.trim();
+    if (t) { MIC.heardAt = Date.now(); paintMic(); 
+      if (!meLine) meLine = bubble(t, 'me'); else updateLine(meLine, t);
+      if (t.indexOf('الأساسي') > -1) forMain = true;
+    }
+  }
+  if (sc.outputTranscription && sc.outputTranscription.text) {
+    const t = sc.outputTranscription.text.trim();
+    if (t) {
+      const shown = forMain ? '[FOR MAIN] ' + t : t;
+      if (!botLine) botLine = bubble(shown, 'bot'); else updateLine(botLine, shown);
+    }
+  }
+  if (sc.modelTurn && sc.modelTurn.parts) {
+    for (const p of sc.modelTurn.parts) {
+      if (p.inlineData && p.inlineData.data) playPcm24k(p.inlineData.data);
+    }
+  }
+  if (sc.inputTranscription && sc.inputTranscription.text) markVoice();
+  if (sc.outputTranscription && sc.outputTranscription.text) markVoice();
+  if (sc.turnComplete) { botLine = null; meLine = null; forMain = false; }
+}
+function connect(minimal) {
+  return new Promise((resolve, reject) => {
+    gotSetup = false;
+    const url = authParam === 'pass'
+      ? authValue
+      : 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?' + authParam + '=' + encodeURIComponent(authValue);
+    ws = new WebSocket(url);
+    ws.onopen = () => { sendJson(setupMessage(!!minimal)); resolve(); };
+    ws.onmessage = (ev) => {
+      if (typeof ev.data === 'string') handleMessage(ev.data);
+      else if (ev.data instanceof Blob) ev.data.text().then(handleMessage);
+    };
+    ws.onerror = () => { reject(new Error('socket')); };
+    ws.onclose = (ev) => {
+      if (!inCall) return;
+      if (!gotSetup && !minimal) {
+        try { ws = null; connect(true).catch(() => {}); return; } catch (e) {}
+      }
+      if (!gotSetup) {
+        /* no session ever came up: say what failed and offer the key panel */
+        inCall = false;
+        endUi();
+        if (authParam === 'key') {
+          setStatus('المفتاح مش صح أو مش مفعّل. افتح aistudio.google.com/apikey، اعمل مفتاح جديد، والزقه هنا تاني.', 'err');
+          showSetup('المفتاح اللي اتلصق مش شغال. جرب مفتاح تاني.');
+        } else {
+          setStatus('المكالمة ما فتحتش. جرب تاني بعد لحظة.', 'err');
+        }
+        return;
+      }
+      inCall = false;
+      setStatus(ev.code === 1008 ? 'المكالمة قفلت بعد فترة سكون.' : 'المكالمة قفلت.', 'warn');
+      endUi();
+    };
+  });
+}
+
+function endUi() {
+  stopPlayback(); stopMic(); stopStatusRefresh();
+  callBtn.classList.remove('live', 'ring');
+  callBtn.textContent = '☎';
+  liveDot.classList.remove('on');
+  sendBtn.disabled = true;
+  inCall = false;
+}
+
+async function startCall() {
+  ensureCtx();
+  if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); });
+  callBtn.disabled = true;
+  setStatus('بنجهز المكالمة…');
+  try {
+    /* the mic prompt must never delay the greeting: ask for the mic, connect anyway */
+    const micPromise = startMic().catch(() => null);
+    await loadStatus();            // 3s cap; a failure just means no live state
+    startStatusRefresh();          // re-check every 30s while the call is open
+    const auth = await getAuth();
+    authParam = auth.param;
+    authValue = auth.value;
+    const tSetup = performance.now();
+    await connect();
+    T.setupMs = Math.round(performance.now() - tSetup);
+    await micPromise;
+    if (!micStream) {
+      showBanner('الميكروفون مش متاح هنا. تقدر <b>تكتب سؤالك</b> تحت والمساعد هيرد عليك <b>بالصوت</b>. لو عايز تتكلم بصوتك، افتح اللينك في <b>Safari</b>.');
+    }
+    inCall = true;
+    callBtn.disabled = false;
+    callBtn.classList.add('live');
+    callBtn.textContent = '✕';
+    liveDot.classList.add('on');
+    sendBtn.disabled = false;
+    setStatus(micStream ? 'متصل. اتكلم عادي.' : 'متصل. اكتب سؤالك.', '');
+    markVoice();
+  } catch (e) {
+    callBtn.disabled = false;
+    endUi();
+    const m = String(e && e.message || '');
+    if (m === 'no-key') setStatus('المكالمة مش متاحة دلوقتي: الخدمة مش متظبطة.', 'err');
+    else if (m === 'token') setStatus('المكالمة مش متاحة دلوقتي. جرب تاني بعد شوية.', 'err');
+    else setStatus('مش قادر أفتح المكالمة. جرب تاني.', 'err');
+  }
+}
+
+function hangUp() {
+  inCall = false;
+  try { if (ws) ws.close(); } catch (e) {}
+  ws = null;
+  endUi();
+  setStatus('قفلت المكالمة.');
+}
+
+callBtn.addEventListener('click', () => { inCall ? hangUp() : startCall(); });
+
+/* typed turn: same session, spoken answer */
+$('typeForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const t = textEl.value.trim();
+  if (!t) return;
+  if (!inCall) { await startCall(); if (!inCall) return; }
+  bubble(t, 'me');
+  textEl.value = '';
+  botLine = null;
+  forMain = t.indexOf('الأساسي') > -1;
+  markAsk();
+  sendJson({ realtimeInput: { text: t } });
+});
+
+loadStatus();
+
+/* first run: is there a token route, or does the caller need to paste a key? */
+(async function boot() {
+  hideSetup(); return;   // the relay holds the key, there is nothing to ask for
+  const before = tokenCache;
+  prefetchToken();
+  await new Promise((r) => setTimeout(r, 1200));
+  const tokenWorks = tokenCache && tokenCache !== before;
+  if (!tokenWorks && !storedKey()) {
+    showSetup('محتاج مفتاح Gemini عشان المكالمة تشتغل. بيتخزن على الجهاز ده بس.');
+  }
+})();
+
+(function wireKeyPanel() {
+  const save = document.getElementById('keySave');
+  const input = document.getElementById('keyInput');
+  const msg = document.getElementById('keyMsg');
+  if (!save) return;
+  save.addEventListener('click', () => {
+    const v = (input.value || '').trim();
+    if (v.length < 20) { msg.textContent = 'المفتاح قصير. اتأكد إنك لصقت المفتاح كامل.'; return; }
+    try { localStorage.setItem('gemini_key', v); } catch (e) {}
+    input.value = '';
+    hideSetup();
+    setStatus('المفتاح اتخزن. اضغط الزرار واتكلم.');
+  });
+})();
+
+/* the conversation as plain text, capped so the SMS body stays sendable */
+function transcriptText(limit) {
+  let arr = [];
+  try { arr = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); } catch (e) {}
+  if (!arr.length) return '';
+  const stamp = new Date().toLocaleString('ar-EG', { timeZone: 'Africa/Cairo' });
+  let body = arr.map((l) => (l.who === 'me' ? 'محمد: ' : 'المساعد: ') + l.text).join('\n');
+  if (limit && body.length > limit) body = '…' + body.slice(-limit);
+  return 'محادثة صوتية — ' + stamp + '\n\n' + body;
+}
+
+window.__smsUrl = function () {
+  const text = transcriptText(1200);
+  if (!text) return null;
+  return 'sms:+16283049322&body=' + encodeURIComponent(text);
+};
+
+(function wireSend() {
+  const btn = document.getElementById('sendBtn');
+  const msg = document.getElementById('sendMsg');
+  if (!btn) return;
+  btn.addEventListener('click', () => {
+    const url = window.__smsUrl();
+    if (!url) { msg.textContent = 'لسه مفيش كلام في المحادثة.'; return; }
+    msg.textContent = 'بيفتح iMessage دلوقتي…';
+    window.location.href = url;
+  });
+})();
+
+/* one button that turns the conversation into something he can send */
+(function wireCopy() {
+  const btn = document.getElementById('copyBtn');
+  const msg = document.getElementById('copyMsg');
+  if (!btn) return;
+  btn.addEventListener('click', async () => {
+    const text = transcriptText(0);
+    if (!text) { msg.textContent = 'لسه مفيش كلام في المحادثة.'; return; }
+    try {
+      await navigator.clipboard.writeText(text);
+      msg.textContent = 'اتنسخت. الصقها في أي مكان.';
+    } catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); msg.textContent = 'اتنسخت. الصقها في أي مكان.'; }
+      catch (e2) { msg.textContent = 'المتصفح مش سامح بالنسخ. اضغط مطول على الكلام في المحادثة وانسخه.'; }
+      document.body.removeChild(ta);
+    }
+  });
+})();
+
+/* iOS: resume audio when the tab comes back */
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && ctx && ctx.state !== 'running' && inCall) ctx.resume().catch(() => {});
+});
+</script>
+</body>
+</html>
