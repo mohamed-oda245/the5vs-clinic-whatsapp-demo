@@ -36,6 +36,9 @@
   .setup input{flex:1;min-width:0;background:#0b1015;border:1px solid #2b3946;color:var(--txt);border-radius:12px;
     padding:12px;font-size:14px;font-family:ui-monospace,Menlo,monospace;direction:ltr;text-align:left}
   .setup button{border:0;background:var(--green);color:#fff;border-radius:12px;padding:0 16px;font-size:14px;font-weight:700;font-family:inherit}
+  .copy{width:100%;border:1px solid #2b3946;background:#16202a;color:var(--txt);border-radius:13px;
+    padding:12px;font-size:14.5px;font-weight:600;font-family:inherit;cursor:pointer}
+  .copy:active{background:#1c2833}
   .banner{display:none;border:1px solid #4a3a1c;background:#241c0e;color:#ffd79a;border-radius:14px;
     padding:11px 13px;font-size:13.5px;line-height:1.6}
   .banner.show{display:block}
@@ -80,6 +83,10 @@
 
   <div id="banner" class="banner"></div>
 
+  <p class="sub" id="logNote" style="margin:0">كل اللي بيتقال هنا بيتسجل على الصفحة دي بس. زرار <b>انسخ المحادثة</b> بياخدها نص عادي تبعته لمحمد.</p>
+  <button id="copyBtn" class="copy" type="button">انسخ المحادثة</button>
+  <p id="copyMsg" class="sub" style="margin:0;color:#1f9d63;min-height:16px"></p>
+
   <div id="log" class="log" aria-live="polite"></div>
 
   <p id="lat" class="lat"></p>
@@ -116,9 +123,9 @@ the5vs: وكالة فيها خمس شركاء مؤسسين، اتأسست 2026،
 
 اللانات اللي بيشتغل عليها: عيادات، عقارات، مطاعم وجيم وصالونات، ومساعدين صوتيين.
 
-المواعيد المهمة: Codegeist بتاع Atlassian بيقفل 22 ديسمبر الساعة 10 بالليل (تطبيق Baton اتسلّم بالفعل). تحدي Open Agentic Web على Devpost بيسلم 11 يناير 2027 الساعة 6 بالليل بتوقيت القاهرة. AlphaNova cycle 3 بيقفل حوالي 1 يناير.
+المواعيد المهمة: Codegeist بتاع Atlassian — تطبيق Baton اتسلّم على Devpost خلاص، واللي فاضل بس فيديو التطبيق، والمسابقة بتقفل 22 ديسمبر الساعة 10 بالليل. تحدي Open Agentic Web على Devpost بيسلم 11 يناير 2027 الساعة 6 بالليل بتوقيت القاهرة. AlphaNova cycle 3 بيقفل حوالي 1 يناير.
 
-الشغل اللي شغال عليه: أول عميل لـ the5vs، وديمو مساعد العيادة الصوتي، ومشروع التخرج، والمسابقات.
+الشغل اللي شغال عليه دلوقتي: أول عميل لـ the5vs (الأولوية الأولى)، وديمو مساعد العيادة الصوتي، ومشروع التخرج، والمسابقات.
 
 اللي بيساعده: فريق شغل من الوكلاء — واحد للموقع، وواحد للردود والمكالمات مع العملاء، وواحد لتحسين الشغل، وواحد للبناء والاختبار، وواحد لمراجعة نصوص التواصل، ومدير مبيعات، ومراجع مستقل.
 `;
@@ -172,11 +179,22 @@ function setStatus(msg, kind) {
   statusEl.textContent = msg;
   statusEl.className = 'status' + (kind ? ' ' + kind : '');
 }
+const LOG_KEY = 'voice_transcript';
+function remember(who, text) {
+  try {
+    const arr = JSON.parse(localStorage.getItem(LOG_KEY) || '[]');
+    arr.push({ who, text, at: new Date().toISOString() });
+    while (arr.length > 200) arr.shift();
+    localStorage.setItem(LOG_KEY, JSON.stringify(arr));
+  } catch (e) {}
+}
+
 function bubble(text, who) {
   const d = document.createElement('div');
   d.className = 'b ' + who;
   d.textContent = text;
   logEl.appendChild(d);
+  remember(who, text);
   logEl.scrollTop = logEl.scrollHeight;
   return d;
 }
@@ -603,6 +621,31 @@ $('typeForm').addEventListener('submit', async (e) => {
     input.value = '';
     hideSetup();
     setStatus('المفتاح اتخزن. اضغط الزرار واتكلم.');
+  });
+})();
+
+/* one button that turns the conversation into something he can send */
+(function wireCopy() {
+  const btn = document.getElementById('copyBtn');
+  const msg = document.getElementById('copyMsg');
+  if (!btn) return;
+  btn.addEventListener('click', async () => {
+    let arr = [];
+    try { arr = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); } catch (e) {}
+    if (!arr.length) { msg.textContent = 'لسه مفيش كلام في المحادثة.'; return; }
+    const stamp = new Date().toLocaleString('ar-EG', { timeZone: 'Africa/Cairo' });
+    const body = arr.map((l) => (l.who === 'me' ? 'محمد: ' : 'المساعد: ') + l.text).join('\n');
+    const text = 'محادثة صوتية — ' + stamp + '\n\n' + body;
+    try {
+      await navigator.clipboard.writeText(text);
+      msg.textContent = 'اتنسخت. الصقها في أي مكان.';
+    } catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); msg.textContent = 'اتنسخت. الصقها في أي مكان.'; }
+      catch (e2) { msg.textContent = 'المتصفح مش سامح بالنسخ. اضغط مطول على الكلام في المحادثة وانسخه.'; }
+      document.body.removeChild(ta);
+    }
   });
 })();
 
