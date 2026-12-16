@@ -6,7 +6,7 @@
 // Free tier, no card. If the env var is missing the route says so plainly.
 
 const MODEL = 'gemini-4-live';
-const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/auth_tokens';
+const ENDPOINT = 'https://generativelanguage.googleapis.com/v1alpha/auth_tokens';
 
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -30,13 +30,7 @@ module.exports = async function handler(req, res) {
     newSessionExpireTime: new Date(now + 2 * 60 * 1000).toISOString()
   };
   if (wantConstraints) {
-    body.liveConnectConstraints = {
-      model: 'models/' + MODEL,
-      config: {
-        responseModalities: ['AUDIO'],
-        speechConfig: { languageCode: 'ar-EG', voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Achird' } } }
-      }
-    };
+    body.liveConnectConstraints = { model: 'models/' + MODEL };
   }
   try {
     const r = await fetch(ENDPOINT, {
