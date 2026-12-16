@@ -418,21 +418,23 @@ function storedKey() {
   try { return (localStorage.getItem('gemini_key') || '').trim(); } catch (e) { return ''; }
 }
 
-let fileKeyCache;
-async function fileKey() {
-  if (fileKeyCache !== undefined) return fileKeyCache;
+/* the key comes from our own function, once per call; nothing is stored here */
+let serverKeyCache = '';
+async function serverKey() {
+  if (serverKeyCache) return serverKeyCache;
   try {
-    const r = await fetch('key.txt', { cache: 'no-store' });
-    fileKeyCache = r.ok ? (await r.text()).trim() : '';
-  } catch (e) { fileKeyCache = ''; }
-  return fileKeyCache;
+    const r = await fetch('/api/session', { cache: 'no-store' });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok && d.key) serverKeyCache = String(d.key).trim();
+  } catch (e) {}
+  return serverKeyCache;
 }
 
 async function getAuth() {
   const q = params.get('key');
   if (q) return { param: 'key', value: q.trim() };
-  const fk = await fileKey();
-  if (fk) return { param: 'key', value: fk };   // key.txt: the visitor never sees a prompt
+  const sk2 = await serverKey();
+  if (sk2) return { param: 'key', value: sk2 };   // from /api/session: the visitor never sees a prompt
   if (tokenCache && Date.now() - tokenCache.at < 90000) return tokenCache;
   const sk = storedKey();
   const t0 = performance.now();
@@ -637,7 +639,7 @@ $('typeForm').addEventListener('submit', async (e) => {
 
 /* first run: is there a token route, or does the caller need to paste a key? */
 (async function boot() {
-  if (await fileKey()) { hideSetup(); return; }   // key lives in key.txt, nothing to ask
+  if (await serverKey()) { hideSetup(); return; }   // the server holds the key, nothing to ask
   const before = tokenCache;
   prefetchToken();
   await new Promise((r) => setTimeout(r, 1200));
