@@ -90,7 +90,7 @@ module.exports = async function handler(req, res) {
     const cc = getClinic(slug);
     if (cc && cc.subs) replies = replies.map(applySubs);
     res.status(200).json({ replies, lead: leadOf(session) });
-  } catch (e) {
+  } catch {
     res.status(200).json({ replies: ['عذراً، حصل خطأ. جرب تاني من فضلك. / Sorry, something went wrong, please try again.'] });
   }
 };
