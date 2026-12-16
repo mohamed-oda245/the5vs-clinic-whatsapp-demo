@@ -2,7 +2,7 @@
 // every input + actual bot reply to /tmp/evidence.json for the test report.
 // Usage: node test/evidence.js [baseUrl]
 
-const BASE = process.argv[2] || 'https://the5vs-demo-bot.vercel.app';
+const BASE = process.argv[2] || 'http://127.0.0.1:3000';
 const URL = BASE + '/api/chat';
 const fs = require('fs');
 const AR = /[\u0600-\u06FF]/;
@@ -30,14 +30,14 @@ function sc(name, steps) { scenarios.push({ name, steps }); }
 sc('booking full AR', [
   { send: 'عايز أحجز ميعاد', match: /تحجز إيه/ }, { send: 'تبييض', match: /فرعين/ },
   { send: 'مدينة نصر', match: /أنهي يوم/ }, { send: 'بكره', match: /أنهي وقت/ },
-  { send: '٦ مساء', match: /اسمك/ }, { send: 'محمد عودة', match: /أكدلي الحجز/ },
-  { send: 'أيوه', match: /تم تسجيل طلب الحجز ✅/ },
+  { send: '٦ مساء', match: /اسمك/ }, { send: 'محمد عودة', match: /رقم موبايلك/ },
+  { send: '01001234567', match: /أكدلي الحجز/ }, { send: 'أيوه', match: /تم تسجيل طلب الحجز ✅/ },
 ]);
 sc('booking full EN', [
   { send: 'book an appointment', match: /book/i }, { send: 'cleaning', match: /branch/i },
   { send: 'new cairo', match: /day/i }, { send: 'tomorrow', match: /time/i },
-  { send: '6pm', match: /name/i }, { send: 'Mohamed Ouda', match: /confirm/i },
-  { send: 'yes', match: /Booking request received ✅/ },
+  { send: '6pm', match: /name/i }, { send: 'Mohamed Ouda', match: /mobile number/i },
+  { send: '01001234567', match: /confirm/i }, { send: 'yes', match: /Booking request received ✅/ },
 ]);
 sc('callback full AR', [
   { send: 'عايز أكلم حد من العيادة', match: /اسمك/ }, { send: 'محمد عودة', match: /رقم موبايلك/ },
@@ -108,7 +108,8 @@ sc('branch step: invalid then valid', [
 sc('branch step: numeric word', [{ send: 'احجز' }, { send: 'تبييض' }, { send: '2', match: /أنهي يوم|Which day/ }]);
 sc('name step: too short then valid', [
   { send: 'احجز' }, { send: 'تبييض' }, { send: 'مدينة نصر' }, { send: 'بكره' }, { send: '٦ مساء' },
-  { send: 'م', match: /اسمك/ }, { send: 'محمد عودة', match: /أكدلي الحجز/ },
+  { send: 'م', match: /اسمك/ }, { send: 'محمد عودة', match: /رقم موبايلك/ },
+  { send: '01001234567', match: /أكدلي الحجز/ },
 ]);
 sc('cb phone: letters then emoji then valid', [
   { send: 'عايز أكلم حد' }, { send: 'محمد' }, { send: 'call me maybe', match: /بالأرقام|digits/ },
@@ -116,7 +117,8 @@ sc('cb phone: letters then emoji then valid', [
 ]);
 sc('confirm step: cancel', [
   { send: 'احجز' }, { send: 'تبييض' }, { send: 'مدينة نصر' }, { send: 'بكره' }, { send: '٦ مساء' },
-  { send: 'محمد عودة' }, { send: 'لا', match: /اتلغى|cancelled/ },
+  { send: 'محمد عودة' }, { send: '01001234567', match: /أكدلي الحجز/ },
+  { send: 'لا', match: /اتلغى|cancelled/ },
 ]);
 
 sc('typo price', [{ send: 'بكم التبيض؟', match: /٣٥٠٠|تبييض/ }]);
