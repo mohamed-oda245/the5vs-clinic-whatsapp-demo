@@ -6,6 +6,10 @@
 <meta name="theme-color" content="#0c1116">
 <title>المساعد الصوتي</title>
 <style>
+.micRow{display:flex;align-items:center;gap:10px;margin:10px 0 2px}
+.meter{flex:1;height:8px;border-radius:4px;background:#1e2a3a;overflow:hidden}
+.meter i{display:block;height:100%;width:0%;background:#1f9d63;transition:width .08s linear}
+#micStat{font-size:12px;color:#9fb0c7;min-width:150px;text-align:left}
   :root{color-scheme:dark;--bg:#0b1015;--card:#121a22;--line:#22303c;--txt:#eef3f7;--dim:#94a8b8;--green:#1f9d63;--amber:#ffbf6b;--red:#ff8b7e}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);
@@ -73,6 +77,11 @@
   <div class="stage">
     <button id="callBtn" class="orb" aria-label="ابدأ المكالمة">☎</button>
     <p id="status" class="status">جاهز.</p>
+  </div>
+
+  <div id="micRow" class="micRow">
+    <div class="meter"><i id="meterFill"></i></div>
+    <span id="micStat">الميكروفون: مقفول</span>
   </div>
 
   <div id="setup" class="setup hidden">
@@ -329,9 +338,48 @@ function makeSender() {
       const b = data[i0 + 1] !== undefined ? data[i0 + 1] : a;
       out[i] = a + (b - a) * frac;
     }
-    ws.send(JSON.stringify({ realtimeInput: { audio: { mimeType: 'audio/pcm;rate=16000', data: floatToPcm16Base64(out) } } }));
+    const payload = floatToPcm16Base64(out);
+    /* which field name the service accepts is not guessable from here: start with
+       `audio`, and switch to `mediaChunks` if the server never transcribes us */
+    const msg = audioShape === 'mediaChunks'
+      ? { realtimeInput: { mediaChunks: [{ mimeType: 'audio/pcm;rate=16000', data: payload }] } }
+      : { realtimeInput: { audio: { mimeType: 'audio/pcm;rate=16000', data: payload } } };
+    ws.send(JSON.stringify(msg));
+    MIC.frames++;
+    let sum = 0;
+    for (let i = 0; i < out.length; i++) sum += out[i] * out[i];
+    MIC.level = Math.sqrt(sum / out.length);
+    if (MIC.level > MIC.peak) MIC.peak = MIC.level;
+    paintMic();
   };
 }
+
+/* --- mic evidence: level bar, frames per second, and whether the server heard us --- */
+let audioShape = 'audio';
+const MIC = { frames: 0, fps: 0, level: 0, peak: 0, startedAt: 0, heardAt: 0, shapeSwitched: false };
+function paintMic() {
+  const fill = document.getElementById('meterFill');
+  const stat = document.getElementById('micStat');
+  if (fill) fill.style.width = Math.min(100, Math.round(MIC.level * 400)) + '%';
+  if (!stat) return;
+  if (!micStream) { stat.textContent = 'الميكروفون: مقفول'; return; }
+  if (MIC.heardAt) stat.textContent = 'بسمعك · ' + MIC.fps + ' إطار/ث';
+  else if (MIC.frames) stat.textContent = 'ببعت صوت · ' + MIC.fps + ' إطار/ث · الخدمة ما سمعتش بعد';
+  else stat.textContent = 'الميكروفون مفتوح · مستني أول إطار';
+}
+setInterval(() => {
+  const f = MIC.frames; MIC.fps = f - (MIC._last || 0); MIC._last = f;
+  if (micStream) {
+    console.log('[mic] frames/s=' + MIC.fps + ' peak=' + MIC.peak.toFixed(3) + ' shape=' + audioShape + ' heard=' + !!MIC.heardAt);
+    paintMic();
+  }
+  /* five seconds of sending with nothing transcribed: the field name is wrong */
+  if (micStream && MIC.frames > 0 && !MIC.heardAt && !MIC.shapeSwitched && Date.now() - MIC.startedAt > 5000) {
+    MIC.shapeSwitched = true;
+    audioShape = 'mediaChunks';
+    console.log('[mic] no transcription after 5s, switching to mediaChunks');
+  }
+}, 1000);
 let sendAudio = null;
 
 async function startMic() {
@@ -344,6 +392,9 @@ async function startMic() {
   muteGain = ctx.createGain();
   muteGain.gain.value = 0;
   sendAudio = makeSender();
+  MIC.frames = 0; MIC.fps = 0; MIC.level = 0; MIC.peak = 0; MIC.heardAt = 0;
+  MIC.startedAt = Date.now(); MIC.shapeSwitched = false; audioShape = 'audio';
+  paintMic();
   micNode.onaudioprocess = (e) => {
     if (!ws || ws.readyState !== 1) return;
     sendAudio(e.inputBuffer.getChannelData(0).slice(0));
@@ -561,7 +612,7 @@ function handleMessage(raw) {
   if (sc.interrupted) markAsk();
   if (sc.inputTranscription && sc.inputTranscription.text) {
     const t = sc.inputTranscription.text.trim();
-    if (t) {
+    if (t) { MIC.heardAt = Date.now(); paintMic(); 
       if (!meLine) meLine = bubble(t, 'me'); else updateLine(meLine, t);
       if (t.indexOf('الأساسي') > -1) forMain = true;
     }
@@ -627,6 +678,8 @@ function endUi() {
 
 async function startCall() {
   ensureCtx();
+  if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); });
   callBtn.disabled = true;
   setStatus('بنجهز المكالمة…');
   try {
