@@ -1,5 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/clinic/",
+      "permanent": true
+    }
+  ],
   "functions": {
     "api/chat.js": {
       "maxDuration": 30,
