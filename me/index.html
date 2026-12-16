@@ -94,6 +94,7 @@
 
   <div id="log" class="log" aria-live="polite"></div>
 
+  <p id="stamp" class="lat"></p>
   <p id="lat" class="lat"></p>
   <form id="typeForm">
     <input id="text" type="text" placeholder="أو اكتب هنا…" autocomplete="off" enterkeyhint="send">
@@ -172,7 +173,10 @@ function systemPrompt() {
 8. لو الكلام مش واضح: اسأل سؤال واحد قصير.
 
 المعلومات المعتمدة (متعرفش غير اللي هنا):
-${CONTEXT}`;
+${CONTEXT}
+
+حالة الشغل دلوقتي (آخر تحديث ${liveStatus ? liveStatus.generated_at : 'مش متاح'}):
+${liveStatus ? JSON.stringify(liveStatus, null, 1) : 'مفيش حالة محدثة معايا دلوقتي. لو محمد سأل "وصلنا لفين"، قول له صريح إن الحالة مش محمّلة عندك دلوقتي، ومتخمنش.'}`;
 }
 
 /* ---- dom --------------------------------------------------- */
@@ -387,6 +391,55 @@ function storedKey() {
   try { return (localStorage.getItem('gemini_key') || '').trim(); } catch (e) { return ''; }
 }
 
+/* where the work stands right now: fetched at call start, 3s cap, never blocks */
+const STATUS_URL = 'https://raw.githubusercontent.com/mohamed-oda245/the5vs-voice/main/status.json';
+let liveStatus = null;
+async function loadStatus() {
+  try {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 3000);
+    const r = await fetch(STATUS_URL, { cache: 'no-store', signal: ctl.signal });
+    clearTimeout(t);
+    if (!r.ok) return null;
+    const d = await r.json();
+    if (!d || !d.generated_at) return null;
+    liveStatus = d;
+    showStatusStamp(d.generated_at);
+    return d;
+  } catch (e) { return null; }
+}
+
+let statusTimer = null;
+function startStatusRefresh() {
+  stopStatusRefresh();
+  statusTimer = setInterval(async () => {
+    if (!inCall) return;
+    const before = liveStatus ? liveStatus.generated_at : null;
+    const d = await loadStatus();          // 3s cap, failure keeps the last good state
+    if (d && d.generated_at !== before) pushStatusUpdate(d);
+  }, 30000);
+}
+function stopStatusRefresh() {
+  if (statusTimer) { clearInterval(statusTimer); statusTimer = null; }
+}
+/* replace the state the model is working from, without restarting the session */
+function pushStatusUpdate(d) {
+  if (!ws || ws.readyState !== 1) return;
+  sendJson({ clientContent: {
+    turns: [{ role: 'user', parts: [{ text: '[تحديث حالة الشغل — ده مش سؤال ومش طلب رد. استخدم الحالة دي بدل اللي قبلها من دلوقتي:\n' + JSON.stringify(d, null, 1) + ']' }] }],
+    turnComplete: false
+  }});
+}
+
+function showStatusStamp(iso) {
+  const el = document.getElementById('stamp');
+  if (!el) return;
+  try {
+    const d = new Date(iso);
+    el.textContent = 'حالة الشغل محدثة: ' + d.toLocaleString('ar-EG', { timeZone: 'Africa/Cairo' });
+  } catch (e) { el.textContent = 'حالة الشغل محدثة: ' + iso; }
+}
+
 /* the key comes from our own function, once per call; nothing is stored here */
 let serverKeyCache = '';
 async function serverKey() {
@@ -538,7 +591,7 @@ function connect(minimal) {
 }
 
 function endUi() {
-  stopPlayback(); stopMic();
+  stopPlayback(); stopMic(); stopStatusRefresh();
   callBtn.classList.remove('live', 'ring');
   callBtn.textContent = '☎';
   liveDot.classList.remove('on');
@@ -553,6 +606,8 @@ async function startCall() {
   try {
     /* the mic prompt must never delay the greeting: ask for the mic, connect anyway */
     const micPromise = startMic().catch(() => null);
+    await loadStatus();            // 3s cap; a failure just means no live state
+    startStatusRefresh();          // re-check every 30s while the call is open
     let auth = (tokenCache && Date.now() - tokenCache.at < 90000) ? tokenCache : null;
     if (!auth) auth = await getAuth();
     authParam = auth.param;
@@ -605,6 +660,8 @@ $('typeForm').addEventListener('submit', async (e) => {
   markAsk();
   sendJson({ realtimeInput: { text: t } });
 });
+
+loadStatus();
 
 /* first run: is there a token route, or does the caller need to paste a key? */
 (async function boot() {
