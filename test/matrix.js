@@ -4,7 +4,7 @@
 // Global rules on every scenario: no empty replies, no error placeholder, no identical
 // consecutive bot paragraphs within a session. Prints a scoreboard.
 
-const BASE = process.argv[2] || 'https://the5vs-demo-bot.vercel.app';
+const BASE = process.argv[2] || 'http://127.0.0.1:3000';
 const URL = BASE + '/api/chat';
 
 const ERROR_PLACEHOLDER = 'عذراً، حصل خطأ';
