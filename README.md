@@ -3,6 +3,7 @@
 A simulation of a WhatsApp assistant for a dental clinic, in Egyptian Arabic, Franco-Arabic (Arabic typed in Latin letters) and English. The clinic is fictional, and its prices, branches and doctor are made up. This is a demo built by the5vs to show what we build. It is not client work, and no real clinic or patient data is involved.
 
 Live demo: https://the5vs-demo-bot.vercel.app/demo
+Clinic offer page: https://the5vs-clinic-app.vercel.app/offer/
 
 ## What a conversation looks like
 
