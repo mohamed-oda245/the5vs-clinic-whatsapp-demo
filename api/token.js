@@ -43,6 +43,7 @@ module.exports = async function handler(req, res) {
       res.status(502).json({
         error: 'token_failed',
         status: r.status,
+        endpoint: ENDPOINT,
         detail: (data && data.error && data.error.message) || ''
       });
       return;
