@@ -23,11 +23,21 @@ module.exports = async function handler(req, res) {
   /* No liveConnectConstraints: locking the session config made the Live API
      answer "Permission denied on the service". The token stays single-use and
      short-lived, which is the part that matters. */
+  const wantConstraints = String((req.query && req.query.constraints) || '') === '1';
   const body = {
     uses: 1,
     expireTime: new Date(now + 30 * 60 * 1000).toISOString(),
     newSessionExpireTime: new Date(now + 2 * 60 * 1000).toISOString()
   };
+  if (wantConstraints) {
+    body.liveConnectConstraints = {
+      model: 'models/' + MODEL,
+      config: {
+        responseModalities: ['AUDIO'],
+        speechConfig: { languageCode: 'ar-EG', voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Achird' } } }
+      }
+    };
+  }
   try {
     const r = await fetch(ENDPOINT, {
       method: 'POST',
