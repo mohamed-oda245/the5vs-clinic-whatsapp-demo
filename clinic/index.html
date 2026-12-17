@@ -432,6 +432,7 @@ async function serverKey() {
 
 /* the relay: the page never holds a key. It asks its own origin for a 120-second
    pass, and the Worker checks that pass server to server before it connects. */
+const RELAY_ORIGIN = 'https://throbbing-wind-e6f8.mohamed-sayedoda.workers.dev';
 const RELAY_URL = 'wss://throbbing-wind-e6f8.mohamed-sayedoda.workers.dev/live';
 
 async function getAuth() {
@@ -439,7 +440,9 @@ async function getAuth() {
   let d = {};
   let ok = false;
   try {
-    const r = await fetch('/api/ticket', { cache: 'no-store' });
+    /* the pass comes from the relay's own origin, so this page needs no function
+       of its own: no /api/ticket on Vercel, no /api/token, nothing to mint here. */
+    const r = await fetch(RELAY_ORIGIN + '/api/ticket', { cache: 'no-store' });
     ok = r.ok;
     d = await r.json();
   } catch (e) {}
