@@ -88,8 +88,8 @@
 
   <div id="banner" class="banner"></div>
 
-  <p class="sub" id="logNote" style="margin:0">كل اللي بيتقال هنا بيتسجل على الصفحة دي بس. زرار <b>انسخ المحادثة</b> بياخدها نص عادي تبعته لمحمد.</p>
-  <button id="sendBtn" class="send2" type="button">ابعت المحادثة لمحمد في iMessage</button>
+  <p class="sub" id="logNote" style="margin:0">كل اللي بيتقال هنا بيتسجل على الصفحة دي بس. زرار <b>انسخ المحادثة</b> بياخدها نص عادي تبعتها لthe5vs.</p>
+  <button id="sendBtn" class="send2" type="button">ابعت المحادثة</button>
   <p id="sendMsg" class="sub" style="margin:0;color:#ffbf6b;min-height:16px">ده بيفتح iMessage ومكتوب فيه كل اللي اتقال. انت بس تدوس إرسال.</p>
   <button id="copyBtn" class="copy" type="button">انسخ المحادثة بدل كده</button>
   <p id="copyMsg" class="sub" style="margin:0;color:#1f9d63;min-height:16px"></p>
@@ -779,20 +779,7 @@ loadStatus();
   /* no key panel on this page */
 })();
 
-(function wireKeyPanel() {
-  const save = document.getElementById('keySave');
-  const input = document.getElementById('keyInput');
-  const msg = document.getElementById('keyMsg');
-  if (!save) return;
-  save.addEventListener('click', () => {
-    const v = (input.value || '').trim();
-    if (v.length < 20) { msg.textContent = 'المفتاح قصير. اتأكد إنك لصقت المفتاح كامل.'; return; }
-    try { localStorage.setItem('gemini_key', v); } catch (e) {}
-    input.value = '';
-    hideSetup();
-    setStatus('المفتاح اتخزن. اضغط الزرار واتكلم.');
-  });
-})();
+/* key panel removed: this page never asks the visitor for a key. */
 
 /* the conversation as plain text, capped so the SMS body stays sendable */
 function transcriptText(limit) {
