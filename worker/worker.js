@@ -21,11 +21,14 @@ const VERIFY_URL = 'https://the5vs-clinic-app.vercel.app/api/ticket/verify';
 const PAGE_URL = 'https://raw.githubusercontent.com/mohamed-oda245/the5vs-clinic-whatsapp-demo/main/negm/index.html';
 const TICKET_TTL_S = 180;
 const MINTS_PER_IP_HOUR = 60;
+const OWN_SESSIONS_PER_IP_HOUR = 12;
+const MAX_SESSION_S = 300;
 const LEGACY_SESSIONS_PER_IP_HOUR = 30;
 
 const mints = new Map();
 const usedPasses = new Map();
 const legacyHits = new Map();
+const ownHits = new Map();
 
 function under(map, key, cap, now) {
   const arr = (map.get(key) || []).filter(function (t) { return now - t < 3600; });
@@ -107,7 +110,7 @@ export default {
     }
 
     if (url.pathname === '/api/ticket') {
-      if (origin && ALLOWED_ORIGINS.indexOf(origin) === -1) {
+      if (ALLOWED_ORIGINS.indexOf(origin) === -1) {
         console.log('[refuse] ticket-origin ip=' + ip + ' origin=' + origin);
         return json({ error: 'origin' }, 403);
       }
@@ -170,6 +173,10 @@ export default {
     }
 
     if (own) {
+      if (!under(ownHits, ip, OWN_SESSIONS_PER_IP_HOUR, now)) {
+        console.log('[refuse] session-budget ip=' + ip);
+        return new Response('too many sessions from this address this hour', { status: 429 });
+      }
       usedPasses.set(t, now);
       if (usedPasses.size > 2000) {
         usedPasses.forEach(function (v, k) { if (now - v > TICKET_TTL_S * 4) usedPasses.delete(k); });
@@ -179,6 +186,17 @@ export default {
     const upstream = 'https://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=' +
       encodeURIComponent(env.GEMINI_API_KEY);
     console.log('[allow] ip=' + ip + ' pass=' + (own ? 'own' : 'legacy'));
-    return fetch(new Request(upstream, { headers: request.headers }));
+    // A session has a ceiling: the upstream socket is aborted when the cap is reached,
+    // so a visitor who leaves the tab open cannot hold a paid stream open indefinitely.
+    const ctl = new AbortController();
+    const timer = setTimeout(function () { ctl.abort(); }, MAX_SESSION_S * 1000);
+    try {
+      const res = await fetch(new Request(upstream, { headers: request.headers, signal: ctl.signal }));
+      clearTimeout(timer);
+      return res;
+    } catch (e) {
+      clearTimeout(timer);
+      return new Response('relay closed', { status: 502 });
+    }
   },
 };
