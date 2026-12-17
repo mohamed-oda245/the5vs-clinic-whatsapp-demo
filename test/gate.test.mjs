@@ -1,5 +1,15 @@
 // Local gate tests for the voice relay worker. No network, no secrets, no deploy.
-import worker from './worker.mjs';
+// The worker is a plain .js module and this repo is not an ESM package, so the
+// test copies it to a .mjs file in the OS temp dir and imports that copy.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const src = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'worker', 'worker.js'), 'utf8');
+const tmp = path.join(os.tmpdir(), 'worker-under-test-' + process.pid + '.mjs');
+fs.writeFileSync(tmp, src);
+const { default: worker } = await import(tmp);
 
 const ORIGIN = 'https://throbbing-wind-e6f8.mohamed-sayedoda.workers.dev';
 const env = { RELAY_SECRET: 'test-secret-not-real', GEMINI_API_KEY: 'test-key-not-real' };
