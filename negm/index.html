@@ -557,7 +557,10 @@ async function getAuth() {
   let d = {};
   let ok = false;
   try {
-    const r = await fetch('/api/ticket', { cache: 'no-store' });
+    /* POST, not GET: a same-origin GET carries no Origin header, and the relay's gate
+       refuses a request it cannot attribute to an allowed page. A POST carries the
+       page's own Origin, so the gate sees the site it is serving. */
+    const r = await fetch('/api/ticket', { method: 'POST', cache: 'no-store' });
     ok = r.ok;
     d = await r.json();
   } catch (e) {}
