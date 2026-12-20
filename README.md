@@ -2,8 +2,9 @@
 
 A simulation of a WhatsApp assistant for a dental clinic, in Egyptian Arabic, Franco-Arabic (Arabic typed in Latin letters) and English. The clinic is fictional, and its prices, branches and doctor are made up. This is a demo built by the5vs to show what we build. It is not client work, and no real clinic or patient data is involved.
 
-Live demo: https://the5vs-demo-bot.vercel.app/demo
-Clinic offer page: https://the5vs-clinic-app.vercel.app/offer/
+Live chat demo: https://the5vs-demo-bot.vercel.app/demo
+Voice demo: https://the5vs-clinic-demos.pages.dev/clinic/
+Clinic offer page: https://the5vs-clinic-demos.pages.dev/offer/
 
 ## What a conversation looks like
 
@@ -57,6 +58,26 @@ Five turns, no key, no model: a price from the clinic's own list, a branch and a
 - Off-script questions go to an optional free-tier LLM if you set a key, otherwise to a polite fallback.
 - No clients have used it.
 
+## The voice demo
+
+The chat demo above is text. There is also a voice receptionist on the same clinic, and it works
+with no key of any kind from the visitor:
+
+- https://the5vs-clinic-demos.pages.dev/clinic/ is the voice page: press the button and talk.
+- https://the5vs-clinic-demos.pages.dev/negm/ is a trial page for one clinic, same engine, same page.
+- https://the5vs-clinic-demos.pages.dev/demo/tam/ and the other slugs under `/demo/` are the text demos.
+
+The browser never holds a Gemini key. The page asks a Cloudflare Worker for a single-use pass at
+`/api/ticket`, the Worker checks the request came from an allowed page, mints the pass, and then
+proxies the Live session to Gemini with the key it holds server-side. A pass dies after three
+minutes, is single use, and minting is capped per IP, so a stranger who finds the relay URL cannot
+spend the quota. `/api/token`, which used to hand the browser a short-lived token, now answers 410
+on purpose: it was a public minting endpoint and nothing needs it any more.
+
+The pages live on Cloudflare Pages; the older Vercel URLs still answer for links already sent to
+clinics. Nothing here is a real clinic: prices, branches and the doctor are invented, and the page
+says so in Arabic at the top.
+
 ## Run it
 
 ```
@@ -103,5 +124,9 @@ With no API key nothing reaches a model at all, so the measured cost is zero and
 - `lib/slots.js`: slot inventory (capacity, the hold, the waiting list, expiring offers)
 - `lib/meter.js`: counts turns, model calls and tokens, and prices a conversation
 - `api/chat.js`: web chat endpoint; `api/whatsapp.js`: WhatsApp Cloud API webhook (unused in the demo)
+- `api/ticket.js`: mints a call pass for the voice relay; `api/token.js`: retired, answers 410
 - `public/index.html`: the chat page and lead panel
+- `clinic/index.html`, `negm/index.html`, `me/index.html`: the voice pages, one file each, no build step
+- `offer/index.html`: the clinic offer page
+- `worker/worker.js`: the voice relay (Cloudflare Worker) that holds the model key and gates the session
 
