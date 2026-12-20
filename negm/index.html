@@ -128,6 +128,7 @@
 </main>
 <footer id="foot">the5vs — مساعد صوتي خاص.</footer>
 
+<script src="./demo-marker.js"></script>
 <script>
 /* ============================================================
    Clinic voice receptionist — Gemini Live, browser only.
@@ -352,6 +353,30 @@ function recTick() {
   if (el) el.textContent = 'بيسجل ' + mm + ':' + ss + ' — صوتك وصوت الاستعادة في ملف واحد.';
 }
 
+
+/* ---- the demo marker: page-generated audio, not the model's ---- */
+let lastMarkerAt = 0;
+function playDemoMarker() {
+  if (!window.DEMO_MARKER_WAV_B64 || !ctx) return;
+  if (Date.now() - lastMarkerAt < 5000) return;
+  lastMarkerAt = Date.now();
+  const b = atob(window.DEMO_MARKER_WAV_B64);
+  const n = Math.floor(b.length / 2);
+  const buf = ctx.createBuffer(1, n, 16000);
+  const ch = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) {
+    const lo = b.charCodeAt(i * 2), hi = b.charCodeAt(i * 2 + 1);
+    ch[i] = (((lo | (hi << 8)) << 16) >> 16) / 32768;
+  }
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  src.connect(ctx.destination);
+  if (rec.bus) { try { src.connect(rec.bus); } catch (e) {} }
+  src.start();
+  const el = document.getElementById('recStat');
+  if (el) el.textContent = 'التنبيه التجريبي: دي مكالمة تجريبية ببيانات نموذجية.';
+}
+
 function startRec() {
   const c = ensureCtx();
   rec.chunks = []; rec.size = 0; rec.startedAt = Date.now();
@@ -365,6 +390,7 @@ function startRec() {
   if (out) out.hidden = true;
   recTick();
   rec.timer = setInterval(recTick, 1000);
+  playDemoMarker();
   // If the call is already running, the greeting (and its demo marker) has been said
   // before the recording started. Ask the agent to say the marker now, so the file
   // carries it too.
@@ -756,7 +782,7 @@ function handleMessage(raw) {
     gotSetup = true;
     setStatus('متصل. اتكلم عادي.', '');
     sendJson({ clientContent: {
-      turns: [{ role: 'user', parts: [{ text: '[بداية المكالمة: المتصل رفع السماعة. ابدأ انت بالافتتاحية القصيرة.]' }] }],
+      turns: [{ role: 'user', parts: [{ text: '[بداية المكالمة: المتصل رفع السماعة. ابدأ انت بالافتتاحية القصيرة، وأول جملة فيها لازم تكون بالحرف: «دي مكالمة تجريبية ببيانات نموذجية» وبعدها كمّل الافتتاحية.]' }] }],
       turnComplete: true
     }});
     return;
