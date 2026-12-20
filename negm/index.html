@@ -67,6 +67,18 @@
   footer{max-width:470px;color:#5f7286;font-size:11.5px;line-height:1.7;text-align:center}
   .lat{margin:0;text-align:center;font-size:11.5px;color:#4f6376}
   .hidden{display:none!important}
+
+  .recPanel { margin: 14px 0 0; padding: 12px 14px; border: 1px solid #24384f; border-radius: 10px; background: #0d1725; }
+  .recBtn { display: inline-flex; align-items: center; gap: 9px; padding: 10px 16px; border-radius: 999px; border: 1px solid #2f4a66; background: #16273a; color: #e8f2ff; font: 600 15px system-ui, sans-serif; cursor: pointer; }
+  .recBtn[aria-pressed="true"] { background: #5c1220; border-color: #8d2436; }
+  .recDot { width: 11px; height: 11px; border-radius: 50%; background: #e5484d; box-shadow: 0 0 0 0 rgba(229,72,77,.7); }
+  .recBtn[aria-pressed="true"] .recDot { animation: recPulse 1.4s ease-out infinite; }
+  @keyframes recPulse { 0% { box-shadow: 0 0 0 0 rgba(229,72,77,.7); } 70% { box-shadow: 0 0 0 12px rgba(229,72,77,0); } 100% { box-shadow: 0 0 0 0 rgba(229,72,77,0); } }
+  .recNote { margin: 8px 0 0; font: 12px/1.5 system-ui, sans-serif; color: #9fb0c7; }
+  .recStat { margin: 6px 0 0; font: 12px/1.5 system-ui, sans-serif; color: #7fe0b0; min-height: 16px; }
+  .recOut { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .recOut audio { width: 100%; }
+  .recDl { align-self: flex-start; padding: 8px 14px; border-radius: 8px; background: #0a7d63; color: #fff; text-decoration: none; font: 600 14px system-ui, sans-serif; }
 </style>
 </head>
 <body>
@@ -78,6 +90,18 @@
   <div class="stage">
     <button id="callBtn" class="orb" aria-label="ابدأ المكالمة">☎</button>
     <p id="status" class="status">جاهز.</p>
+  </div>
+
+  <div id="recPanel" class="recPanel">
+    <button id="recBtn" class="recBtn" type="button" aria-pressed="false">
+      <span class="recDot" aria-hidden="true"></span><span id="recLabel">سجّل المكالمة</span>
+    </button>
+    <p class="recNote">تسجيل تجريبي ببيانات نموذجية: صوتك وصوت الاستقبال بيتسجّلوا في ملف واحد على جهازك. مفيش رفع لأي سيرفر ومفيش مفتاح.</p>
+    <p id="recStat" class="recStat" role="status"></p>
+    <div id="recOut" class="recOut" hidden>
+      <audio id="recAudio" controls preload="metadata"></audio>
+      <a id="recDl" class="recDl" download>نزّل الملف</a>
+    </div>
   </div>
 
   <div id="micRow" class="micRow">
@@ -275,6 +299,96 @@ function stopPlayback() {
   nextTime = 0;
 }
 
+
+/* ---- recording: mic + agent mixed into one file, entirely in the page ---- */
+const rec = { bus: null, proc: null, sink: null, chunks: [], size: 0, startedAt: 0, timer: null };
+
+function recBus() {
+  if (rec.bus) return rec.bus;
+  const c = ensureCtx();
+  rec.bus = c.createGain();
+  rec.bus.gain.value = 1;
+  rec.proc = c.createScriptProcessor(4096, 1, 1);
+  rec.sink = c.createGain();
+  rec.sink.gain.value = 0;              // keeps the processor pulling without echoing anything
+  rec.proc.onaudioprocess = (e) => {
+    if (!rec.bus) return;
+    const input = e.inputBuffer.getChannelData(0);
+    rec.chunks.push(new Float32Array(input));
+    rec.size += input.length;
+  };
+  rec.bus.connect(rec.proc);
+  rec.proc.connect(rec.sink);
+  rec.sink.connect(c.destination);
+  return rec.bus;
+}
+
+function wavBlob(chunks, size, sampleRate) {
+  const buffer = new ArrayBuffer(44 + size * 2);
+  const view = new DataView(buffer);
+  const str = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+  str(0, 'RIFF'); view.setUint32(4, 36 + size * 2, true); str(8, 'WAVE');
+  str(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true); view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+  str(36, 'data'); view.setUint32(40, size * 2, true);
+  let off = 44;
+  for (const chunk of chunks) {
+    for (let i = 0; i < chunk.length; i++) {
+      const v = Math.max(-1, Math.min(1, chunk[i]));
+      view.setInt16(off, v < 0 ? v * 0x8000 : v * 0x7fff, true);
+      off += 2;
+    }
+  }
+  return new Blob([buffer], { type: 'audio/wav' });
+}
+
+function recTick() {
+  if (!rec.bus) return;
+  const secs = Math.floor((Date.now() - rec.startedAt) / 1000);
+  const mm = String(Math.floor(secs / 60)).padStart(2, '0');
+  const ss = String(secs % 60).padStart(2, '0');
+  const el = document.getElementById('recStat');
+  if (el) el.textContent = 'بيسجل ' + mm + ':' + ss + ' — صوتك وصوت الاستعادة في ملف واحد.';
+}
+
+function startRec() {
+  const c = ensureCtx();
+  rec.chunks = []; rec.size = 0; rec.startedAt = Date.now();
+  recBus();
+  if (micSource) { try { micSource.connect(rec.bus); } catch (e) {} }
+  const btn = document.getElementById('recBtn');
+  const label = document.getElementById('recLabel');
+  const out = document.getElementById('recOut');
+  if (btn) btn.setAttribute('aria-pressed', 'true');
+  if (label) label.textContent = 'وقّف التسجيل';
+  if (out) out.hidden = true;
+  recTick();
+  rec.timer = setInterval(recTick, 1000);
+}
+
+function stopRec() {
+  clearInterval(rec.timer); rec.timer = null;
+  const btn = document.getElementById('recBtn');
+  const label = document.getElementById('recLabel');
+  if (btn) btn.setAttribute('aria-pressed', 'false');
+  if (label) label.textContent = 'سجّل المكالمة';
+  if (micSource && rec.bus) { try { micSource.disconnect(rec.bus); } catch (e) {} }
+  if (!rec.size) { document.getElementById('recStat').textContent = 'مفيش صوت اتسجل. جرّب تاني واتكلم في الميكروفون.'; return; }
+  const blob = wavBlob(rec.chunks, rec.size, ensureCtx().sampleRate);
+  const secs = Math.round(rec.size / ensureCtx().sampleRate);
+  const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+  const name = 'negm-call-' + stamp + '.wav';
+  const url = URL.createObjectURL(blob);
+  const audio = document.getElementById('recAudio');
+  const dl = document.getElementById('recDl');
+  if (audio) audio.src = url;
+  if (dl) { dl.href = url; dl.download = name; dl.textContent = 'نزّل الملف (' + secs + ' ثانية، ' + Math.round(blob.size / 1024) + ' كيلوبايت)'; }
+  const out = document.getElementById('recOut');
+  if (out) out.hidden = false;
+  document.getElementById('recStat').textContent = 'خلص التسجيل: ' + secs + ' ثانية. الملف على جهازك بس.';
+}
+
 function playPcm24k(b64) {
   if (!ctx) return;
   noteFirstAudio();
@@ -289,6 +403,7 @@ function playPcm24k(b64) {
   const src = ctx.createBufferSource();
   src.buffer = buf;
   src.connect(ctx.destination);
+  if (rec.bus) { try { src.connect(rec.bus); } catch (e) {} }
   const start = Math.max(ctx.currentTime + 0.04, nextTime);
   src.start(start);
   nextTime = start + buf.duration;
@@ -399,6 +514,7 @@ async function startMic() {
   };
   micSource.connect(micNode);
   micNode.connect(muteGain);
+  if (rec.bus) { try { micSource.connect(rec.bus); } catch (e) {} }
   muteGain.connect(ctx.destination);
 }
 
@@ -838,6 +954,15 @@ window.__smsUrl = function () {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && ctx && ctx.state !== 'running' && inCall) ctx.resume().catch(() => {});
 });
+
+/* record button */
+(function () {
+  const btn = document.getElementById('recBtn');
+  if (!btn) return;
+  btn.addEventListener('click', function () {
+    if (btn.getAttribute('aria-pressed') === 'true') stopRec(); else startRec();
+  });
+})();
 </script>
 </body>
 </html>
