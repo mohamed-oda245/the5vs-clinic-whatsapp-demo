@@ -32,6 +32,15 @@
   .orb.live{background:radial-gradient(circle at 35% 30%,#e0574d,#a72f28 70%);box-shadow:0 10px 30px rgba(167,47,40,.35)}
   .orb.ring{animation:ring 1.8s ease-out infinite}
   @keyframes ring{0%{box-shadow:0 0 0 0 rgba(31,157,99,.45)}70%{box-shadow:0 0 0 22px rgba(31,157,99,0)}100%{box-shadow:0 0 0 0 rgba(31,157,99,0)}}
+  .orb[data-state="listening"]{animation:pulse 2.2s ease-out infinite}
+  .orb[data-state="thinking"]{background:radial-gradient(circle at 35% 30%,#ffcf6b,#c98a12 70%);box-shadow:0 10px 30px rgba(201,138,18,.35);animation:breathe 1.4s ease-in-out infinite}
+  .orb[data-state="speaking"]{background:radial-gradient(circle at 35% 30%,#4fc3ff,#1f6f9d 70%);box-shadow:0 10px 30px rgba(31,111,157,.4);animation:talk .8s ease-in-out infinite}
+  .orb[data-state="reconnecting"]{background:radial-gradient(circle at 35% 30%,#8f9aa6,#4a5560 70%);animation:pulse 1.2s ease-out infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(31,157,99,.45)}70%{box-shadow:0 0 0 20px rgba(31,157,99,0)}100%{box-shadow:0 0 0 0 rgba(31,157,99,0)}}
+  @keyframes breathe{0%,100%{transform:scale(1);opacity:.92}50%{transform:scale(1.04);opacity:1}}
+  @keyframes talk{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+  .stateLabel{margin:0;font-size:14px;font-weight:700;color:var(--dim);min-height:18px}
+  .stateLabel.listening{color:var(--green)}.stateLabel.thinking{color:var(--amber)}.stateLabel.speaking{color:#4fc3ff}.stateLabel.reconnecting{color:var(--amber)}
   .status{margin:0;text-align:center;font-size:13.5px;color:var(--dim);min-height:20px;line-height:1.5;max-width:340px}
   .status.warn{color:var(--amber)}.status.err{color:var(--red)}
   .setup{display:flex;flex-direction:column;gap:9px;border:1px solid #2b3946;background:#0f161d;border-radius:15px;padding:13px}
@@ -76,6 +85,7 @@
 
   <div class="stage">
     <button id="callBtn" class="orb" aria-label="ابدأ المكالمة">☎</button>
+    <p id="stateLabel" class="stateLabel" aria-live="polite"></p>
     <p id="status" class="status">جاهز.</p>
   </div>
 
@@ -243,6 +253,16 @@ const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' 
 const hasMedia = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
 const secure = window.isSecureContext || location.protocol === 'https:';
 
+/* iOS mutes WebAudio when the hardware silent switch is on. Declaring a playback
+   audio session, plus routing the output through a media element, is what makes
+   the voice audible on a phone that is on silent. Both are best-effort. */
+function setPlaybackSession() {
+  try {
+    if (navigator.audioSession && 'type' in navigator.audioSession) navigator.audioSession.type = 'playback';
+  } catch (e) {}
+}
+setPlaybackSession();
+
 function showBanner(html) { bannerEl.innerHTML = html; bannerEl.classList.add('show'); }
 
 if (!secure) {
@@ -258,12 +278,32 @@ let ctx = null, micStream = null, micNode = null, micSource = null, muteGain = n
 let nextTime = 0;
 const playing = [];
 
+let masterGain = null, sinkNode = null, sinkEl = null;
 function ensureCtx() {
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext;
     ctx = new AC();
+    masterGain = ctx.createGain();
+    masterGain.gain.value = 1;
+    if (isIOS) {
+      /* the media element ignores the silent switch; WebAudio alone does not */
+      try {
+        sinkNode = ctx.createMediaStreamDestination();
+        masterGain.connect(sinkNode);
+        sinkEl = document.createElement('audio');
+        sinkEl.setAttribute('playsinline', '');
+        sinkEl.setAttribute('webkit-playsinline', '');
+        sinkEl.setAttribute('aria-hidden', 'true');
+        sinkEl.autoplay = true;
+        sinkEl.style.display = 'none';
+        sinkEl.srcObject = sinkNode.stream;
+        document.body.appendChild(sinkEl);
+      } catch (e) { sinkNode = null; sinkEl = null; }
+    }
+    if (!sinkNode) masterGain.connect(ctx.destination);
   }
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  if (sinkEl && sinkEl.paused) { const pr = sinkEl.play(); if (pr && pr.catch) pr.catch(() => {}); }
   return ctx;
 }
 
@@ -279,6 +319,7 @@ function stopPlayback() {
 function playPcm24k(b64) {
   if (!ctx) return;
   noteFirstAudio();
+  if (VOICE.state !== 'speaking') { userSpeechOn = false; setVoiceState('speaking'); }
   let bytes;
   try { bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)); } catch (e) { return; }
   const n = Math.floor(bytes.length / 2);
@@ -289,7 +330,7 @@ function playPcm24k(b64) {
   for (let i = 0; i < n; i++) ch[i] = view.getInt16(i * 2, true) / 32768;
   const src = ctx.createBufferSource();
   src.buffer = buf;
-  src.connect(ctx.destination);
+  src.connect(masterGain || ctx.destination);
   const start = Math.max(ctx.currentTime + 0.04, nextTime);
   src.start(start);
   nextTime = start + buf.duration;
@@ -350,9 +391,42 @@ function makeSender() {
     for (let i = 0; i < out.length; i++) sum += out[i] * out[i];
     MIC.level = Math.sqrt(sum / out.length);
     if (MIC.level > MIC.peak) MIC.peak = MIC.level;
+    noteMicLevel(MIC.level);
     paintMic();
   };
 }
+
+/* --- the three visible states, driven by what is actually happening ---
+   listening: the mic is open and nothing is playing
+   thinking:  he stopped talking and no audio has come back yet
+   speaking:  model audio is playing right now */
+let userSpeechOn = false, quietSince = 0;
+const STATE_LABEL = { idle: '', listening: 'بسمعك', thinking: 'بفكر', speaking: 'برد عليك', reconnecting: 'بحاول أرجع الخط' };
+function setVoiceState(st) {
+  VOICE.state = st;
+  if (callBtn) callBtn.dataset.state = st;
+  const el = document.getElementById('stateLabel');
+  if (!el) return;
+  el.textContent = STATE_LABEL[st] || '';
+  el.className = 'stateLabel' + (st && STATE_LABEL[st] ? ' ' + st : '');
+}
+const VOICE = { state: 'idle' };
+function noteMicLevel(level) {
+  if (!inCall || VOICE.state === 'reconnecting') return;
+  const now = performance.now();
+  if (level > 0.02) {
+    if (!userSpeechOn) { userSpeechOn = true; if (VOICE.state !== 'speaking') setVoiceState('listening'); }
+    quietSince = 0;
+  } else if (userSpeechOn) {
+    if (!quietSince) quietSince = now;
+    else if (now - quietSince > 650 && VOICE.state === 'listening') { userSpeechOn = false; setVoiceState('thinking'); }
+  }
+}
+setInterval(() => {
+  if (VOICE.state === 'speaking' && ctx && playing.length === 0 && ctx.currentTime >= nextTime - 0.05) {
+    setVoiceState(inCall ? 'listening' : 'idle');
+  }
+}, 250);
 
 /* --- mic evidence: level bar, frames per second, and whether the server heard us --- */
 let audioShape = 'audio';
@@ -606,11 +680,18 @@ function handleMessage(raw) {
   }
   if (msg.setupComplete) {
     gotSetup = true;
+    reconnectAttempts = 0;
+    setVoiceState('listening');
     setStatus('متصل. اتكلم عادي.', '');
-    sendJson({ clientContent: {
-      turns: [{ role: 'user', parts: [{ text: '[بداية المكالمة: المتصل رفع السماعة. ابدأ انت بالافتتاحية القصيرة.]' }] }],
-      turnComplete: true
-    }});
+    if (resuming) {
+      resuming = false;
+      recap();
+    } else {
+      sendJson({ clientContent: {
+        turns: [{ role: 'user', parts: [{ text: '[بداية المكالمة: المتصل رفع السماعة. ابدأ انت بالافتتاحية القصيرة.]' }] }],
+        turnComplete: true
+      }});
+    }
     return;
   }
   const sc = msg.serverContent;
@@ -642,6 +723,57 @@ function handleMessage(raw) {
   if (sc.outputTranscription && sc.outputTranscription.text) markVoice();
   if (sc.turnComplete) { botLine = null; meLine = null; forMain = false; }
 }
+/* ---- staying connected -------------------------------------
+   The line drops when the phone locks, when the tab is backgrounded, or when
+   the service closes the session. Instead of ending the call, reconnect with a
+   fresh pass and pick the conversation back up. */
+let reconnectAttempts = 0, reconnectTimer = null, resuming = false;
+
+function transcriptTail(n) {
+  try {
+    const arr = JSON.parse(localStorage.getItem(LOG_KEY) || '[]');
+    return arr.slice(-n).map((l) => (l.who === 'me' ? 'محمد: ' : 'المساعد: ') + l.text).join('\n');
+  } catch (e) { return ''; }
+}
+
+function recap() {
+  const tail = transcriptTail(6);
+  if (!tail) return;
+  sendJson({ clientContent: {
+    turns: [{ role: 'user', parts: [{ text: '[إعادة اتصال — آخر المحادثة قبل القطع:\n' + tail + '\nكمل من غير ما تعيد اللي قلته، ولا تسلم من جديد.]' }] }],
+    turnComplete: false
+  }});
+}
+
+function scheduleReconnect() {
+  if (!inCall) return;
+  if (reconnectAttempts >= 3) {
+    inCall = false;
+    endUi();
+    setStatus('الخط قطع ومش راضي يرجع. اضغط الزرار تاني.', 'err');
+    showBanner('الخط قطع. لو النسخة دي مش شغالة معاك، <a href="/me/classic/" style="color:#ffd79a">افتح النسخة القديمة</a>.');
+    return;
+  }
+  reconnectAttempts++;
+  const wait = Math.min(15000, 1000 * Math.pow(2, reconnectAttempts - 1));
+  setVoiceState('reconnecting');
+  setStatus('الخط قطع. بحاول أرجع الاتصال…', 'warn');
+  if (reconnectTimer) clearTimeout(reconnectTimer);
+  reconnectTimer = setTimeout(async () => {
+    reconnectTimer = null;
+    if (!inCall) return;
+    try {
+      const auth = await getAuth();
+      authParam = auth.param; authValue = auth.value;
+      resuming = true;
+      await connect();
+      setStatus('رجعنا. كمل كلامك.', '');
+    } catch (e) {
+      scheduleReconnect();
+    }
+  }, wait);
+}
+
 function connect(minimal) {
   return new Promise((resolve, reject) => {
     gotSetup = false;
@@ -672,15 +804,22 @@ function connect(minimal) {
         }
         return;
       }
-      inCall = false;
-      setStatus(ev.code === 1008 ? 'المكالمة قفلت بعد فترة سكون.' : 'المكالمة قفلت.', 'warn');
-      endUi();
+      if (ev.code === 1008) {
+        inCall = false;
+        setStatus('المكالمة قفلت بعد فترة سكون.', 'warn');
+        endUi();
+        return;
+      }
+      scheduleReconnect();
     };
   });
 }
 
 function endUi() {
   stopPlayback(); stopMic(); stopStatusRefresh();
+  if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+  reconnectAttempts = 0; resuming = false;
+  setVoiceState('idle');
   callBtn.classList.remove('live', 'ring');
   callBtn.textContent = '☎';
   liveDot.classList.remove('on');
@@ -689,6 +828,7 @@ function endUi() {
 }
 
 async function startCall() {
+  setPlaybackSession();
   ensureCtx();
   if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
   document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); });
@@ -716,6 +856,7 @@ async function startCall() {
     liveDot.classList.add('on');
     sendBtn.disabled = false;
     setStatus(micStream ? 'متصل. اتكلم عادي.' : 'متصل. اكتب سؤالك.', '');
+    setVoiceState('listening');
     markVoice();
   } catch (e) {
     callBtn.disabled = false;
