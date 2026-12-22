@@ -103,7 +103,7 @@
   --glow-sm:0 0 18px rgba(56,189,248,.12);
   --glow-md:0 0 32px rgba(56,189,248,.16);
   --glow-lg:0 0 64px rgba(56,189,248,.2);
-  --shadow-card:0 8px 32px rgba(0,0,0,.35);
+  --shadow-card:0 6px 16px rgba(0,0,0,.28);
   --shadow-lifted:0 24px 60px rgba(0,0,0,.45);
   --text-primary:#F4F6F9;
   --text-secondary:#B6C3D2;
@@ -138,7 +138,7 @@
   --glow-sm:0 4px 16px rgba(15,74,138,.06);
   --glow-md:0 8px 28px rgba(15,74,138,.1);
   --glow-lg:0 16px 48px rgba(15,74,138,.14);
-  --shadow-card:0 4px 24px rgba(26,34,56,.06);
+  --shadow-card:0 4px 14px rgba(26,34,56,.07);
   --shadow-lifted:0 18px 48px rgba(26,34,56,.1);
   --text-primary:#1A2238;
   --text-secondary:#4A5366;
@@ -648,7 +648,8 @@ body.rtl .section-dots a::after{right:auto;left:calc(100% + 14px);transform:tran
 }
 /* Avoid covering the floating WhatsApp button on small screens */
 @media (max-width:768px){
-  .float-wa{bottom:5rem}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.float-wa{bottom:5rem}
   body.rtl .float-wa{bottom:5rem}
 }
 
@@ -681,11 +682,11 @@ body.rtl .section-dots a::after{right:auto;left:calc(100% + 14px);transform:tran
   display:flex;align-items:center;justify-content:center;
   color:#fff;
   z-index:9990;
-  box-shadow:0 8px 24px rgba(37,211,102,.4);
+  box-shadow:0 6px 18px rgba(0,0,0,.28);
   transition:transform .3s var(--ease),box-shadow .3s;
 }
 body.rtl .float-wa{right:auto;left:1.6rem}
-.float-wa:hover{transform:scale(1.1);box-shadow:0 12px 32px rgba(37,211,102,.55)}
+.float-wa:hover{transform:scale(1.1);box-shadow:0 10px 22px rgba(0,0,0,.34)}
 .float-wa svg{width:28px;height:28px;fill:#fff}
 .float-wa::before,.float-wa::after{
   content:"";position:absolute;inset:0;border-radius:50%;
@@ -925,7 +926,7 @@ body.rtl .cur-nav-opt{text-align:right}
 /* HERO THESIS — the typographic statement */
 .hero-thesis{
   font-family:var(--font-display);
-  font-size:clamp(2.8rem,7vw,6.4rem);
+  font-size:clamp(2.4rem,4.6vw,4.2rem);
   font-weight:300;
   letter-spacing:-.032em;
   line-height:.98;
@@ -936,7 +937,7 @@ body.rtl .cur-nav-opt{text-align:right}
 }
 body.rtl .hero-thesis{font-family:var(--font-ar-display);max-width:18ch;line-height:1.2}
 .ht-line{display:block}
-.ht-italic{font-style:italic;color:var(--accent)}
+.ht-italic{font-style:normal;color:var(--accent)}
 body.rtl .ht-italic{font-style:normal;color:var(--accent)}
 
 /* HERO FOOTER — lede + action */
@@ -1802,21 +1803,21 @@ body.rtl .price-anchor strong,body.rtl .compare-table .col-us,body.rtl .compare-
   padding:2.2rem;
   box-shadow:var(--shadow-card);
 }
-.est-group h4{
+.est-group h3{
   font-family:var(--font-mono);font-size:.72rem;
   letter-spacing:.14em;text-transform:uppercase;
   color:var(--text-muted);font-weight:500;
   margin-bottom:1rem;
   display:flex;align-items:center;gap:.5rem;
 }
-.est-group h4::before{
+.est-group h3::before{
   content:"";width:18px;height:18px;border-radius:50%;
   background:var(--accent-dim);color:var(--accent);
   display:inline-flex;align-items:center;justify-content:center;
   font-family:var(--font-mono);font-size:.7rem;font-weight:700;
 }
-.est-group:nth-of-type(1) h4::before{content:"1"}
-.est-group:nth-of-type(2) h4::before{content:"2"}
+.est-group:nth-of-type(1) h3::before{content:"1"}
+.est-group:nth-of-type(2) h3::before{content:"2"}
 .est-pills{
   display:flex;flex-wrap:wrap;gap:.5rem;
 }
@@ -2197,7 +2198,7 @@ body.rtl .success-timeline::before{left:auto;right:14px}
   display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;
   gap:3rem;margin-bottom:3rem;
 }
-.footer-col h4{
+.footer-col h3{
   font-family:var(--font-mono);font-size:.75rem;letter-spacing:.12em;
   text-transform:uppercase;color:var(--text-muted);
   margin-bottom:1.2rem;font-weight:500;
@@ -2377,9 +2378,9 @@ body.rtl .success-timeline::before{left:auto;right:14px}
 
 
 <!-- Floating WhatsApp -->
-<a class="float-wa" href="https://wa.me/201552669559?text=Hi%20The5Vs%20%E2%80%94%20I%27d%20like%20to%20learn%20more." target="_blank" rel="noopener" aria-label="Chat on WhatsApp">
+<nav aria-label="WhatsApp"><a class="float-wa" href="https://wa.me/201552669559?text=Hi%20The5Vs%20%E2%80%94%20I%27d%20like%20to%20learn%20more." target="_blank" rel="noopener" aria-label="Chat on WhatsApp">
   <svg viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.71.306 1.263.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893A11.821 11.821 0 0020.464 3.488"/></svg>
-</a>
+</a></nav>
 
 <!-- =========================================================
      NAVBAR
@@ -2445,7 +2446,7 @@ body.rtl .success-timeline::before{left:auto;right:14px}
   </div>
 </nav>
 
-<div class="mobile-menu" id="mobileMenu">
+<div class="mobile-menu" id="mobileMenu" role="navigation" aria-label="Main menu">
   <a href="https://the5vs-work.netlify.app/" target="_blank" rel="noopener" class="m-work"><span class="en">⁂ Selected Work</span><span class="ar">⁂ أعمال مختارة</span></a>
   <a href="#services"><span class="en">Services</span><span class="ar">الخدمات</span></a>
   <a href="#wins"><span class="en">Results</span><span class="ar">النتائج</span></a>
@@ -2859,7 +2860,7 @@ body.rtl .success-timeline::before{left:auto;right:14px}
             <span><span class="en">Team members doing manual data work</span><span class="ar">عدد الأشخاص في العمل اليدوي للبيانات</span></span>
             <span class="roi-value"><span id="roi-team-val">5</span></span>
           </div>
-          <input type="range" min="1" max="50" value="5" class="roi-slider" id="roi-team">
+          <input type="range" min="1" max="50" value="5" class="roi-slider" id="roi-team" aria-label="عدد الأشخاص في العمل اليدوي للبيانات">
         </div>
 
         <div class="roi-group">
@@ -2867,7 +2868,7 @@ body.rtl .success-timeline::before{left:auto;right:14px}
             <span><span class="en">Hours per week each spends on it</span><span class="ar">ساعات أسبوعياً للشخص الواحد</span></span>
             <span class="roi-value"><span id="roi-hours-val">10</span> hrs</span>
           </div>
-          <input type="range" min="1" max="40" value="10" class="roi-slider" id="roi-hours">
+          <input type="range" min="1" max="40" value="10" class="roi-slider" id="roi-hours" aria-label="ساعات أسبوعياً للشخص الواحد">
         </div>
 
         <div class="roi-group">
@@ -2878,7 +2879,7 @@ body.rtl .success-timeline::before{left:auto;right:14px}
             </span>
             <span class="roi-value"><span id="roi-rate-val">150</span> <span id="roi-cur-suffix">EGP</span></span>
           </div>
-          <input type="range" min="40" max="600" step="10" value="150" class="roi-slider" id="roi-rate">
+          <input type="range" min="40" max="600" step="10" value="150" class="roi-slider" id="roi-rate" aria-label="متوسط التكلفة بالساعة">
         </div>
 
         <div class="roi-group">
@@ -2886,7 +2887,7 @@ body.rtl .success-timeline::before{left:auto;right:14px}
             <span><span class="en">Hours we'd save with automation (%)</span><span class="ar">نسبة الساعات التي توفّرها الأتمتة</span></span>
             <span class="roi-value"><span id="roi-save-val">70</span>%</span>
           </div>
-          <input type="range" min="20" max="95" value="70" class="roi-slider" id="roi-save">
+          <input type="range" min="20" max="95" value="70" class="roi-slider" id="roi-save" aria-label="نسبة الساعات التي توفّرها الأتمتة">
         </div>
       </div>
 
@@ -2935,7 +2936,7 @@ body.rtl .success-timeline::before{left:auto;right:14px}
       <table class="compare-table" id="compareTable">
         <thead>
           <tr>
-            <th></th>
+            <th scope="col"><span class="sr-only">Feature</span></th>
             <th class="col-muted"><span class="en">In-House Team</span><span class="ar">فريق داخلي</span></th>
             <th class="col-muted"><span class="en">Other Agencies</span><span class="ar">وكالات أخرى</span></th>
             <th class="col-us">The5Vs ✓</th>
@@ -3231,7 +3232,7 @@ body.rtl .success-timeline::before{left:auto;right:14px}
       <!-- Controls -->
       <div class="est-controls">
         <div class="est-group">
-          <h4><span class="en">Which service?</span><span class="ar">ما الخدمة؟</span></h4>
+          <h3><span class="en">Which service?</span><span class="ar">ما الخدمة؟</span></h3>
           <div class="est-pills" id="est-service-pills" role="tablist">
             <button class="est-pill active" data-svc="bi" role="tab"><i data-lucide="bar-chart-3"></i><span><span class="en">Data Analytics &amp; BI</span><span class="ar">تحليلات وBI</span></span></button>
             <button class="est-pill" data-svc="ai" role="tab"><i data-lucide="brain"></i><span><span class="en">AI / Machine Learning</span><span class="ar">ذكاء اصطناعي</span></span></button>
@@ -3242,7 +3243,7 @@ body.rtl .success-timeline::before{left:auto;right:14px}
         </div>
 
         <div class="est-group">
-          <h4><span class="en">Complexity level?</span><span class="ar">مستوى التعقيد؟</span></h4>
+          <h3><span class="en">Complexity level?</span><span class="ar">مستوى التعقيد؟</span></h3>
           <div class="est-pills" id="est-tier-pills" role="tablist">
             <button class="est-pill active" data-tier="simple" role="tab"><span><span class="en">Simple</span><span class="ar">بسيط</span></span></button>
             <button class="est-pill" data-tier="standard" role="tab"><span><span class="en">Standard</span><span class="ar">قياسي</span></span></button>
@@ -3552,7 +3553,7 @@ body.rtl .success-timeline::before{left:auto;right:14px}
       </div>
 
       <div class="footer-col">
-        <h4><span class="en">Services</span><span class="ar">الخدمات</span></h4>
+        <h3><span class="en">Services</span><span class="ar">الخدمات</span></h3>
         <ul>
           <li><a href="#services"><span class="en">Data Analytics &amp; BI</span><span class="ar">تحليلات البيانات</span></a></li>
           <li><a href="#services"><span class="en">AI &amp; Machine Learning</span><span class="ar">الذكاء الاصطناعي</span></a></li>
@@ -3563,7 +3564,7 @@ body.rtl .success-timeline::before{left:auto;right:14px}
       </div>
 
       <div class="footer-col">
-        <h4><span class="en">Company</span><span class="ar">الشركة</span></h4>
+        <h3><span class="en">Company</span><span class="ar">الشركة</span></h3>
         <ul>
           <li><a href="#fivevs"><span class="en">Why The5Vs</span><span class="ar">لماذا The5Vs</span></a></li>
           <li><a href="#wins"><span class="en">Recent Wins</span><span class="ar">الإنجازات</span></a></li>
@@ -3575,7 +3576,7 @@ body.rtl .success-timeline::before{left:auto;right:14px}
       </div>
 
       <div class="footer-col">
-        <h4><span class="en">Contact</span><span class="ar">تواصل</span></h4>
+        <h3><span class="en">Contact</span><span class="ar">تواصل</span></h3>
         <ul>
           <li><a href="mailto:the5vs@outlook.com">the5vs@outlook.com</a></li>
           <li><a href="https://wa.me/201552669559" target="_blank" rel="noopener">WhatsApp · +20 155 266 9559</a></li>
@@ -3607,32 +3608,18 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('year').textContent = new Date().getFullYear();
   if (window.lucide) lucide.createIcons();
 
-  initTheme();
-  initCursor();
-  initLenisAndScrollTrigger();
-  initThreeScene();
-  initScrollProgress();
-  initNavbar();
-  initReveal();
-  initCounters();
-  initMagnetic();
-  initFAQ();
-  initLanguage();
-  initMobileMenu();
-  initHeroAnimation();
-  initTilt();
-  initSpotlight();
-  initCompareReveal();
-  initROI();
-  initContactForm();
-  // initManifest(); — Manifest removed
-  initNavActive();
-  initHeroParallax();
-  initWinCards();
-  initScrollTriggerReveals();
-  initCursorGlow();
-  initCurrency();
-  initEstimator();
+  // Each step runs on its own: one failing init (a browser with no WebGL, say)
+  // must not stop the ones after it. Before this, initThreeScene threw on
+  // WebGL-less browsers and initReveal never ran, which left most of the page
+  // invisible.
+  ['initTheme','initCursor','initLenisAndScrollTrigger','initThreeScene','initScrollProgress',
+   'initNavbar','initReveal','initCounters','initMagnetic','initFAQ','initLanguage','initMobileMenu',
+   'initHeroAnimation','initTilt','initSpotlight','initCompareReveal','initROI','initContactForm',
+   'initNavActive','initHeroParallax','initWinCards','initScrollTriggerReveals','initCursorGlow',
+   'initCurrency','initEstimator'].forEach(name => {
+    try { if (typeof window[name] === 'function') window[name](); }
+    catch (err) { console.warn('[init] ' + name + ' failed', err); }
+  });
 });
 
 /* ============ NAVBAR ACTIVE-LINK TRACKER ============ */
@@ -4342,7 +4329,9 @@ function initThreeScene(){
   const isMobile = window.innerWidth < 768;
   const lowPower = navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4;
 
-  const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:!isMobile && !lowPower, powerPreference:'high-performance'});
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:!isMobile && !lowPower, powerPreference:'high-performance'}); }
+  catch (err) { return; }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
   renderer.setSize(hero.clientWidth, hero.clientHeight, false);
 
