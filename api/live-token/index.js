@@ -57,10 +57,32 @@ module.exports = async function handler(req, res) {
     return;
   }
 
+  /* The token carries the model and the generation config, locked at mint time.
+     A bare token is refused on the socket with 1008 Permission denied, which is why
+     the page cannot simply swap the key for a token. */
   const body = {
     uses: 1,
     expireTime: iso(30 * 60),
     newSessionExpireTime: iso(60),
+    bidiGenerateContentSetup: {
+      model: 'models/gemini-live-1',
+      generationConfig: {
+        responseModalities: ['AUDIO'],
+        speechConfig: {
+          languageCode: 'ar-EG',
+          voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Achird' } },
+        },
+      },
+      realtimeInputConfig: {
+        automaticActivityDetection: {
+          disabled: false,
+          startOfSpeechSensitivity: 'START_SENSITIVITY_HIGH',
+          endOfSpeechSensitivity: 'END_SENSITIVITY_HIGH',
+          prefixPaddingMs: 120,
+          silenceDurationMs: 600,
+        },
+      },
+    },
   };
 
   try {
