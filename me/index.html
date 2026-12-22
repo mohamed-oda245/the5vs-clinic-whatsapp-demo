@@ -743,7 +743,7 @@ function handleMessage(raw) {
    The line drops when the phone locks, when the tab is backgrounded, or when
    the service closes the session. Instead of ending the call, reconnect with a
    fresh pass and pick the conversation back up. */
-let reconnectAttempts = 0, reconnectTimer = null, resuming = false, micFramesAtOpen = 0, micSilent = false;
+let reconnectAttempts = 0, reconnectTimer = null, resuming = false, micFramesAtOpen = 0, micSilent = false, idleCloses = 0, sessionOpenedAt = 0;
 
 function transcriptTail(n) {
   try {
@@ -761,20 +761,25 @@ function recap() {
   }});
 }
 
+/* the call is over for good: say it plainly, say why if the mic was the reason, and
+   put a button on the page that starts a new call instead of leaving it looking live */
+function endCallForGood(reason) {
+  inCall = false;
+  endUi();
+  idleCloses = 0;
+  if (reason === 'mic' || micSilent) {
+    setStatus('المكالمة خلصت: الميكروفون مش بيبعت صوت.', 'err');
+    showBanner('الميكروفون مش بيبعت أي صوت، فالمكالمة قفلت. في <b>Safari</b>: دوس على <b>aA</b> جنب العنوان، اختار <b>Website Settings</b>، وفعّل <b>Microphone</b> — أو اقفل التاب وافتح اللينك تاني واختار <b>Allow</b>.<button type="button" class="restart" onclick="startCall()">ابدأ من جديد</button>');
+  } else {
+    setStatus('المكالمة خلصت ومش راضية ترجع.', 'err');
+    showBanner('المكالمة خلصت.<button type="button" class="restart" onclick="startCall()">ابدأ من جديد</button><a href="/me/classic/" style="color:#ffd79a;margin-inline-start:10px">النسخة القديمة</a>');
+  }
+}
+
 function scheduleReconnect() {
   if (!inCall) return;
   if (reconnectAttempts >= 4) {
-    /* out of attempts: end it visibly, say why if the mic was the reason, and put a
-       button on the page that starts a new call instead of leaving it looking live */
-    inCall = false;
-    endUi();
-    if (micSilent) {
-      setStatus('المكالمة خلصت: الميكروفون مش بيبعت صوت.', 'err');
-      showBanner('الميكروفون مش بيبعت أي صوت، فالمكالمة قفلت. في <b>Safari</b>: دوس على <b>aA</b> جنب العنوان، اختار <b>Website Settings</b>، وفعّل <b>Microphone</b> — أو اقفل التاب وافتح اللينك تاني واختار <b>Allow</b>.<button type="button" class="restart" onclick="startCall()">ابدأ من جديد</button>');
-    } else {
-      setStatus('المكالمة خلصت ومش راضية ترجع.', 'err');
-      showBanner('المكالمة خلصت.<button type="button" class="restart" onclick="startCall()">ابدأ من جديد</button><a href="/me/classic/" style="color:#ffd79a;margin-inline-start:10px">النسخة القديمة</a>');
-    }
+    endCallForGood(micSilent ? 'mic' : 'net');
     return;
   }
   reconnectAttempts++;
@@ -810,6 +815,7 @@ function connect(minimal) {
     ws = new WebSocket(url);
     ws.onopen = () => {
       micFramesAtOpen = MIC.frames;
+      sessionOpenedAt = Date.now();
       sendJson(isToken ? { setup: { model: AGENT.model } } : setupMessage(!!minimal));
       resolve();
     };
@@ -836,9 +842,17 @@ function connect(minimal) {
         return;
       }
       /* 1008 is what the service sends when a session was idle, or when the mic never
-         sent anything at all. It is not the end of the call: retry, but only so many
-         times, and say plainly when the retries are used up. */
-      if (ev.code === 1008 && MIC.frames <= micFramesAtOpen) micSilent = true;
+         sent anything at all. Retry it, but a session that keeps dying without ever
+         carrying a word is a dead end, not a dropped line: count those, and end the
+         call plainly once there have been enough of them. A session that carried
+         audio, or ran for two minutes, resets the count. */
+      if (ev.code === 1008) {
+        const sentAudio = MIC.frames > micFramesAtOpen;
+        if (!sentAudio) micSilent = true;
+        if (sentAudio || (sessionOpenedAt && Date.now() - sessionOpenedAt > 120000)) idleCloses = 0;
+        else idleCloses++;
+        if (idleCloses >= 4) { endCallForGood(micSilent ? 'mic' : 'idle'); return; }
+      }
       scheduleReconnect();
     };
   });
@@ -857,7 +871,7 @@ function endUi() {
 }
 
 async function startCall() {
-  micSilent = false; reconnectAttempts = 0;
+  micSilent = false; reconnectAttempts = 0; idleCloses = 0;
   setPlaybackSession();
   ensureCtx();
   if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
