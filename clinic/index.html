@@ -246,6 +246,16 @@ const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' 
 const hasMedia = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
 const secure = window.isSecureContext || location.protocol === 'https:';
 
+/* iOS mutes WebAudio when the hardware silent switch is on. Declaring a playback
+   audio session, plus routing the output through a media element, is what makes
+   the voice audible on a phone that is on silent. Both are best-effort. */
+function setPlaybackSession() {
+  try {
+    if (navigator.audioSession && 'type' in navigator.audioSession) navigator.audioSession.type = 'playback';
+  } catch (e) {}
+}
+setPlaybackSession();
+
 function showBanner(html) { bannerEl.innerHTML = html; bannerEl.classList.add('show'); }
 
 if (!secure) {
@@ -261,12 +271,32 @@ let ctx = null, micStream = null, micNode = null, micSource = null, muteGain = n
 let nextTime = 0;
 const playing = [];
 
+let masterGain = null, sinkNode = null, sinkEl = null;
 function ensureCtx() {
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext;
     ctx = new AC();
+    masterGain = ctx.createGain();
+    masterGain.gain.value = 1;
+    if (isIOS) {
+      /* the media element ignores the silent switch; WebAudio alone does not */
+      try {
+        sinkNode = ctx.createMediaStreamDestination();
+        masterGain.connect(sinkNode);
+        sinkEl = document.createElement('audio');
+        sinkEl.setAttribute('playsinline', '');
+        sinkEl.setAttribute('webkit-playsinline', '');
+        sinkEl.setAttribute('aria-hidden', 'true');
+        sinkEl.autoplay = true;
+        sinkEl.style.display = 'none';
+        sinkEl.srcObject = sinkNode.stream;
+        document.body.appendChild(sinkEl);
+      } catch (e) { sinkNode = null; sinkEl = null; }
+    }
+    if (!sinkNode) masterGain.connect(ctx.destination);
   }
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  if (sinkEl && sinkEl.paused) { const pr = sinkEl.play(); if (pr && pr.catch) pr.catch(() => {}); }
   return ctx;
 }
 
@@ -292,7 +322,7 @@ function playPcm24k(b64) {
   for (let i = 0; i < n; i++) ch[i] = view.getInt16(i * 2, true) / 32768;
   const src = ctx.createBufferSource();
   src.buffer = buf;
-  src.connect(ctx.destination);
+  src.connect(masterGain || ctx.destination);
   const start = Math.max(ctx.currentTime + 0.04, nextTime);
   src.start(start);
   nextTime = start + buf.duration;
@@ -587,6 +617,7 @@ function endUi() {
 }
 
 async function startCall() {
+  setPlaybackSession();
   ensureCtx();
   callBtn.disabled = true;
   setStatus('بنجهز المكالمة…');
