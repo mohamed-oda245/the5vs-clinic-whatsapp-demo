@@ -228,8 +228,8 @@ fetch('/api/chat?slug=' + slug).then((r) => r.json()).then((c) => {
   document.querySelector('footer').textContent = c.footerEn;
   const box = document.getElementById('chips'); box.innerHTML = '';
   (c.chips || []).forEach((t) => { const b = document.createElement('button'); b.className = 'chip'; b.textContent = t; b.onclick = () => send(t, 'chip'); box.appendChild(b); });
-  addMsg(c.greetAr || ('أهلاً بيك في ' + c.nameAr + ' ' + c.emoji), 'in');
-  setTimeout(() => addMsg(c.greetEn || 'أنا المساعد الذكي: برد في ثواني، ٢٤ ساعة، بالعربي أو الإنجليزي. اسألني عن الأسعار، أو احجز ميعادك من هنا 👇\n\nI reply in seconds, 24/7, in Arabic or English. Ask about prices or book right here 👇', 'in'), 500);
+  addMsg(c.greetAr || ('أهلاً بيك في ' + c.nameAr + ' ' + c.emoji + ' أنا مساعد آلي، مش موظف حقيقي.'), 'in');
+  setTimeout(() => addMsg(c.greetEn || 'برد في ثواني، ٢٤ ساعة، بالعربي أو الإنجليزي. اسألني عن الأسعار، أو احجز ميعادك من هنا 👇\n\nI\'m an automated assistant, not a real person. I reply in seconds, 24/7, in Arabic or English. Ask about prices or book right here 👇', 'in'), 500);
 }).catch(() => {});
 
 
