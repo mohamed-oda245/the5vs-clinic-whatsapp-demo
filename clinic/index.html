@@ -6,69 +6,88 @@
 <meta name="theme-color" content="#0c1116">
 <title>مساعد الاستقبال الصوتي — عرض تجريبي</title>
 <style>
-  :root{color-scheme:dark;--bg:#0b1015;--card:#121a22;--line:#22303c;--txt:#eef3f7;--dim:#94a8b8;--green:#1f9d63;--greenBtn:#157a4c;--amber:#ffbf6b;--red:#ff8b7e}
+  :root{color-scheme:dark;--bg:#0b1015;--card:#121a22;--line:#22303c;--txt:#eef3f7;--dim:#94a8b8;
+        --accent:#1f9d63;--accentBg:#14764a;--amber:#ffbf6b;--red:#ff8b7e}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Naskh Arabic","Cairo",Tahoma,sans-serif}
-  body{min-height:100dvh;display:flex;flex-direction:column;align-items:center;
-    padding:calc(18px + env(safe-area-inset-top)) 16px calc(22px + env(safe-area-inset-bottom));gap:14px}
-  .card{width:100%;max-width:470px;background:var(--card);border:1px solid var(--line);border-radius:22px;
-    padding:20px 18px 18px;display:flex;flex-direction:column;gap:14px}
-  .head{display:flex;align-items:center;gap:10px}
-  .live{width:9px;height:9px;border-radius:50%;background:#3a4a58;flex:0 0 auto}
-  .live.on{background:var(--green);box-shadow:0 0 0 4px rgba(31,157,99,.18)}
-  h1{font-size:19px;margin:0;font-weight:700}
-  .sub{margin:0;color:var(--dim);font-size:13.5px;line-height:1.6}
-  .stage{display:flex;flex-direction:column;align-items:center;gap:12px;padding:6px 0 2px}
-  .orb{width:118px;height:118px;border-radius:50%;border:0;cursor:pointer;
-    background:radial-gradient(circle at 35% 30%,#28b474,#157a4c 70%);
-    color:#fff;font-size:40px;line-height:1;display:flex;align-items:center;justify-content:center;
-    box-shadow:0 10px 30px rgba(21,122,76,.35);transition:transform .12s ease,box-shadow .2s ease}
-  .orb:active{transform:scale(.96)}
-  .orb.live{background:radial-gradient(circle at 35% 30%,#e0574d,#a72f28 70%);box-shadow:0 10px 30px rgba(167,47,40,.35)}
-  .orb.ring{animation:ring 1.8s ease-out infinite}
-  @keyframes ring{0%{box-shadow:0 0 0 0 rgba(31,157,99,.45)}70%{box-shadow:0 0 0 22px rgba(31,157,99,0)}100%{box-shadow:0 0 0 0 rgba(31,157,99,0)}}
-  .status{margin:0;text-align:center;font-size:13.5px;color:var(--dim);min-height:20px;line-height:1.5;max-width:340px}
-  .status.warn{color:var(--amber)}.status.err{color:var(--red)}
-  .setup{display:flex;flex-direction:column;gap:9px;border:1px solid #2b3946;background:#0f161d;border-radius:15px;padding:13px}
-  .setup.hidden{display:none}
-  .setupText{margin:0;color:var(--dim);font-size:13px;line-height:1.65}
-  .setup input{flex:1;min-width:0;background:#0b1015;border:1px solid #2b3946;color:var(--txt);border-radius:12px;
-    padding:12px;font-size:14px;font-family:ui-monospace,Menlo,monospace;direction:ltr;text-align:left}
-  .setup button{border:0;background:var(--greenBtn);color:#fff;border-radius:12px;padding:0 16px;font-size:14px;font-weight:700;font-family:inherit}
-  .banner{display:none;border:1px solid #4a3a1c;background:#241c0e;color:#ffd79a;border-radius:14px;
-    padding:11px 13px;font-size:13.5px;line-height:1.6}
-  .banner.show{display:block}
-  .banner b{color:#ffe6bd}
-  .log{display:flex;flex-direction:column;gap:8px;font-size:14.5px;line-height:1.6;max-height:34vh;overflow-y:auto;
-    -webkit-overflow-scrolling:touch}
-  .log:empty{display:none}
-  .b{padding:9px 13px;border-radius:14px;max-width:92%;white-space:pre-wrap;word-wrap:break-word}
-  .me{align-self:flex-start;background:#1a2733;color:#cfe0ec}
-  .bot{align-self:flex-end;background:#14322a;color:#d8f3e6}
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Naskh Arabic",Tahoma,sans-serif;
+    font-size:15px;line-height:1.6;-webkit-text-size-adjust:100%}
+  .page{max-width:430px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+
+  /* identity */
+  .id{display:flex;flex-direction:column;gap:6px}
+  .idTop{display:flex;align-items:center;justify-content:space-between}
+  .tag{font-size:13px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+  .live{width:9px;height:9px;border-radius:50%;background:var(--line)}
+  .live.on{background:var(--accent)}
+  h1{font-size:20px;line-height:1.4;margin:0;font-weight:800}
+  .spec{margin:0;color:var(--dim);font-size:15px}
+
+  /* the call */
+  .call{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;
+        display:flex;flex-direction:column;align-items:center;gap:10px}
+  .orb{width:64px;height:64px;border-radius:50%;border:0;background:var(--accentBg);color:#fff;
+       font-size:26px;line-height:1;cursor:pointer}
+  .orb.live{background:#8c2f2a}
+  .status{margin:0;font-size:15px;color:var(--txt)}
+  .status.err{color:var(--red)}
+  .status.warn{color:var(--amber)}
+
+  /* the transcript is the page */
+  .talk{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px}
+  .log{display:flex;flex-direction:column;gap:8px;max-height:230px;overflow-y:auto;padding:0;margin:0}
+  .b{font-size:15px;padding:8px 11px;border-radius:12px;max-width:88%;animation:rise .2s ease-out}
+  .b.me{background:#1b2733;margin-inline-start:auto}
+  .b.bot{background:#0f1a22;border:1px solid var(--line)}
+  @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .log .q{font-size:13px;color:var(--dim);margin:0}
   form{display:flex;gap:8px;margin:0}
-  input[type=text]{flex:1;min-width:0;background:#0b1015;border:1px solid #2b3946;color:var(--txt);
-    border-radius:13px;padding:13px 12px;font-size:15.5px;font-family:inherit}
-  input[type=text]:focus{outline:none;border-color:var(--green)}
-  input[type=text]::placeholder{color:#9aa7b4;opacity:1}
-  form button{border:0;background:#22303c;color:var(--txt);border-radius:13px;padding:0 16px;font-size:15px;
-    font-weight:600;font-family:inherit;cursor:pointer}
-  form button:disabled{opacity:.45;cursor:default}
-  footer{max-width:470px;color:#93a8bd;font-size:12.5px;line-height:1.7;text-align:center}
-  .lat{margin:0;text-align:center;font-size:12.5px;color:#93a8bd}
-  .hidden{display:none!important}
+  #text{flex:1;min-width:0;min-height:44px;font:inherit;padding:0 12px;border:1px solid var(--line);
+        border-radius:12px;background:#0b1015;color:var(--txt)}
+  #text::placeholder{color:#9aa7b4;opacity:1}
+  #text:focus-visible{outline:3px solid #4c9f7d;outline-offset:2px}
+  #send{min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--accentBg);color:#fff;
+        font:inherit;font-weight:700;cursor:pointer}
+  #send:disabled{opacity:.55;cursor:default}
+  .lat{margin:0;font-size:13px;color:var(--dim);min-height:0}
+
+  /* the price list */
+  .prices{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+  .prices h2{font-size:20px;line-height:1.4;margin:0 0 8px;font-weight:800}
+  .prices ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+  .prices li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:8px}
+  .prices li:last-child{border-bottom:0;padding-bottom:0}
+  .prices b{font-weight:700;white-space:nowrap}
+
+  .setup{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px}
+  .setup.hidden{display:none}
+  .setupText{margin:0;font-size:15px;color:var(--dim)}
+  .setup .row{display:flex;gap:8px}
+  .setup input{flex:1;min-width:0;min-height:44px;font:inherit;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:#0b1015;color:var(--txt)}
+  .setup button{min-height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--accentBg);color:#fff;font:inherit;font-weight:700}
+  .banner{display:none;background:var(--card);border:1px solid var(--amber);color:var(--amber);border-radius:12px;padding:10px 12px;font-size:15px}
+  .banner.show{display:block}
+
+  footer{max-width:430px;margin:0 auto;padding:0 16px 20px;color:var(--dim);font-size:13px;line-height:1.7}
+  footer a{color:var(--txt)}
 </style>
 </head>
 <body>
-<main class="card">
-  <div class="head"><span id="liveDot" class="live"></span><h1 id="clinicName">عيادة ديمو للجراحة التجميلية</h1></div>
-  <p class="sub" id="clinicSub">مساعد الاستقبال الصوتي. اضغط الزرار واتكلم معاه زي أي مكالمة تليفون.</p>
-  <p class="sub" id="demoNote" style="color:#ffbf6b">عيادة وهمية للعرض فقط — مش عيادة حقيقية، والاسم والأسعار والمواعيد كلها مثال.</p>
+<main class="page">
 
-  <div class="stage">
+  <header class="id">
+    <div class="idTop">
+      <span class="tag">بيانات وهمية</span>
+      <span id="liveDot" class="live" aria-hidden="true"></span>
+    </div>
+    <h1 id="clinicName">عيادة سيرين للجراحة التجميلية</h1>
+    <p class="spec" id="clinicSub">د. هالة · المهندسين والتجمع الخامس · يوميًا ١١ الصبح لـ ٩ بالليل</p>
+  </header>
+
+  <section class="call">
     <button id="callBtn" class="orb" aria-label="ابدأ المكالمة">☎</button>
-    <p id="status" class="status">جاهز.</p>
-  </div>
+    <p id="status" class="status">جاهز</p>
+  </section>
 
   <div id="setup" class="setup hidden">
     <p class="setupText">عشان تجرب المكالمة، الصق مفتاح Gemini هنا مرة واحدة. المفتاح بيتخزن على الجهاز ده بس، ومش بيتبعت لأي مكان غير جوجل.</p>
@@ -81,13 +100,32 @@
 
   <div id="banner" class="banner"></div>
 
-  <div id="log" class="log" aria-live="polite"></div>
+  <section class="talk" aria-label="المكالمة">
+    <div id="log" class="log" aria-live="polite">
+      <div class="b me">بكام الكشف؟</div>
+      <div class="b bot">الكشف الاستشاري ٥٠٠ جنيه، وبيتخصم من تكلفة العملية.</div>
+      <div class="b me">وعندكم بوتوكس؟ بكام؟</div>
+      <div class="b bot">أيوه، البوتوكس يبدأ من ٣٥٠٠ جنيه للمنطقة، والكشف الأول مطلوب قبل أي جلسة.</div>
+      <div class="b me">عايزة أحجز ميعاد في المهندسين</div>
+      <div class="b bot">تحت أمرك. أقرب ميعاد في المهندسين بكرة ٦ مساءً مع د. هالة — أحجزه لك؟</div>
+    </div>
+    <form id="typeForm">
+      <input id="text" type="text" placeholder="أو اكتب سؤالك هنا…" autocomplete="off" enterkeyhint="send">
+      <button id="send" type="submit" disabled>ابعت</button>
+    </form>
+    <p id="lat" class="lat"></p>
+  </section>
 
-  <p id="lat" class="lat"></p>
-  <form id="typeForm">
-    <input id="text" type="text" placeholder="أو اكتب سؤالك هنا…" autocomplete="off" enterkeyhint="send">
-    <button id="send" type="submit" disabled>ابعت</button>
-  </form>
+  <section class="prices" aria-label="الأسعار">
+    <h2>الأسعار</h2>
+    <ul>
+      <li><span>كشف استشاري</span><b>٥٠٠ جنيه</b></li>
+      <li><span>تنظيف بشرة عميق (هيدرافيشل)</span><b>١٢٠٠ جنيه</b></li>
+      <li><span>بوتوكس</span><b>من ٣٥٠٠ جنيه</b></li>
+      <li><span>ليزر إزالة الشعر</span><b>من ٧٠٠ جنيه</b></li>
+    </ul>
+  </section>
+
 </main>
 <footer id="foot">عرض تجريبي من the5vs. العيادة والأسعار والمواعيد كلها وهمية للعرض فقط، وليست عيادة حقيقية.</footer>
 
@@ -106,8 +144,8 @@
 const CLINICS = {
   serene: {
     id: 'serene',
-    nameAr: 'عيادة ديمو للجراحة التجميلية',
-    nameLatin: 'Demo Clinic',
+    nameAr: 'عيادة سيرين للجراحة التجميلية',
+    nameLatin: 'Serene Clinic',
     doctorAr: 'د. هالة',
     tagline: 'مساعد الاستقبال الصوتي. اضغط الزرار واتكلم معاه زي أي مكالمة تليفون.',
     hours: 'كل يوم من ١١ الصبح لـ ٩ بالليل، والجمعة من ٢ الضهر لـ ٩ بالليل',
@@ -543,7 +581,7 @@ function handleMessage(raw) {
   }
   if (msg.setupComplete) {
     gotSetup = true;
-    setStatus('متصل. اتكلم عادي.', '');
+    setStatus('بيتكلم', '');
     sendJson({ clientContent: {
       turns: [{ role: 'user', parts: [{ text: '[بداية المكالمة: المتصل رفع السماعة. ابدأ انت بالافتتاحية القصيرة.]' }] }],
       turnComplete: true
@@ -657,7 +695,7 @@ function hangUp() {
   try { if (ws) ws.close(); } catch (e) {}
   ws = null;
   endUi();
-  setStatus('قفلت المكالمة.');
+  setStatus('خلص المكالمة');
 }
 
 callBtn.addEventListener('click', () => { inCall ? hangUp() : startCall(); });
