@@ -3,7 +3,7 @@
   "redirects": [
     {
       "source": "/",
-      "destination": "/clinic/",
+      "destination": "/demo",
       "permanent": true
     }
   ],
