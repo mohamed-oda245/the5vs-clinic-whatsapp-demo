@@ -43,7 +43,8 @@
   .stateLabel{margin:0;font-size:14px;font-weight:700;color:var(--dim);min-height:18px}
   .stateLabel.listening{color:var(--green)}.stateLabel.thinking{color:var(--amber)}.stateLabel.speaking{color:#4fc3ff}.stateLabel.reconnecting{color:var(--amber)}
   .status{margin:0;text-align:center;font-size:13.5px;color:var(--dim);min-height:20px;line-height:1.5;max-width:340px}
-  .status.warn{color:var(--amber)}.status.err{color:var(--red)}
+  .status.warn{color:var(--amber)}
+  #banner button.restart{border:0;background:var(--green);color:#fff;border-radius:10px;padding:6px 12px;font:inherit;font-weight:700;margin-inline-start:8px;cursor:pointer}.status.err{color:var(--red)}
   .setup{display:flex;flex-direction:column;gap:9px;border:1px solid #2b3946;background:#0f161d;border-radius:15px;padding:13px}
   .setup.hidden{display:none}
   .setupText{margin:0;color:var(--dim);font-size:13px;line-height:1.65}
@@ -742,7 +743,7 @@ function handleMessage(raw) {
    The line drops when the phone locks, when the tab is backgrounded, or when
    the service closes the session. Instead of ending the call, reconnect with a
    fresh pass and pick the conversation back up. */
-let reconnectAttempts = 0, reconnectTimer = null, resuming = false;
+let reconnectAttempts = 0, reconnectTimer = null, resuming = false, micFramesAtOpen = 0, micSilent = false;
 
 function transcriptTail(n) {
   try {
@@ -762,17 +763,24 @@ function recap() {
 
 function scheduleReconnect() {
   if (!inCall) return;
-  if (reconnectAttempts >= 3) {
+  if (reconnectAttempts >= 4) {
+    /* out of attempts: end it visibly, say why if the mic was the reason, and put a
+       button on the page that starts a new call instead of leaving it looking live */
     inCall = false;
     endUi();
-    setStatus('الخط قطع ومش راضي يرجع. اضغط الزرار تاني.', 'err');
-    showBanner('الخط قطع. لو النسخة دي مش شغالة معاك، <a href="/me/classic/" style="color:#ffd79a">افتح النسخة القديمة</a>.');
+    if (micSilent) {
+      setStatus('المكالمة خلصت: الميكروفون مش بيبعت صوت.', 'err');
+      showBanner('الميكروفون مش بيبعت أي صوت، فالمكالمة قفلت. في <b>Safari</b>: دوس على <b>aA</b> جنب العنوان، اختار <b>Website Settings</b>، وفعّل <b>Microphone</b> — أو اقفل التاب وافتح اللينك تاني واختار <b>Allow</b>.<button type="button" class="restart" onclick="startCall()">ابدأ من جديد</button>');
+    } else {
+      setStatus('المكالمة خلصت ومش راضية ترجع.', 'err');
+      showBanner('المكالمة خلصت.<button type="button" class="restart" onclick="startCall()">ابدأ من جديد</button><a href="/me/classic/" style="color:#ffd79a;margin-inline-start:10px">النسخة القديمة</a>');
+    }
     return;
   }
   reconnectAttempts++;
-  const wait = Math.min(15000, 1000 * Math.pow(2, reconnectAttempts - 1));
+  const wait = Math.min(20000, 1500 * Math.pow(2, reconnectAttempts - 1));   // 1.5s, 3s, 6s, 12s
   setVoiceState('reconnecting');
-  setStatus('الخط قطع. بحاول أرجع الاتصال…', 'warn');
+  setStatus(micSilent ? 'الميكروفون مش بيبعت صوت. بحاول أرجع الاتصال…' : 'الخط قطع. بحاول أرجع الاتصال…', 'warn');
   if (reconnectTimer) clearTimeout(reconnectTimer);
   reconnectTimer = setTimeout(async () => {
     reconnectTimer = null;
@@ -801,6 +809,7 @@ function connect(minimal) {
       : 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.' + method + '?' + authParam + '=' + encodeURIComponent(authValue);
     ws = new WebSocket(url);
     ws.onopen = () => {
+      micFramesAtOpen = MIC.frames;
       sendJson(isToken ? { setup: { model: AGENT.model } } : setupMessage(!!minimal));
       resolve();
     };
@@ -826,12 +835,10 @@ function connect(minimal) {
         }
         return;
       }
-      if (ev.code === 1008) {
-        inCall = false;
-        setStatus('المكالمة قفلت بعد فترة سكون.', 'warn');
-        endUi();
-        return;
-      }
+      /* 1008 is what the service sends when a session was idle, or when the mic never
+         sent anything at all. It is not the end of the call: retry, but only so many
+         times, and say plainly when the retries are used up. */
+      if (ev.code === 1008 && MIC.frames <= micFramesAtOpen) micSilent = true;
       scheduleReconnect();
     };
   });
@@ -850,6 +857,7 @@ function endUi() {
 }
 
 async function startCall() {
+  micSilent = false; reconnectAttempts = 0;
   setPlaybackSession();
   ensureCtx();
   if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
