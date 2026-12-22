@@ -608,6 +608,20 @@ const RELAY_URL = 'wss://throbbing-wind-e6f8.mohamed-sayedoda.workers.dev/live';
 
 async function getAuth() {
   const t0 = performance.now();
+  /* the direct path: our own function mints a single-use token that already carries
+     the model, the voice, the turn-taking and the instruction. Nothing about how the
+     assistant behaves travels from this page any more. */
+  try {
+    const r = await fetch('/api/live-token', { method: 'POST', cache: 'no-store' });
+    if (r.ok) {
+      const td = await r.json().catch(() => ({}));
+      if (td && td.token) {
+        T.tokenMs = Math.round(performance.now() - t0);
+        return { param: 'access_token', value: td.token };
+      }
+    }
+  } catch (e) {}
+  /* the relay: if the mint is down, the old path still opens the call */
   let d = {};
   let ok = false;
   try {
@@ -778,11 +792,18 @@ function scheduleReconnect() {
 function connect(minimal) {
   return new Promise((resolve, reject) => {
     gotSetup = false;
+    /* a token that carries the setup is only accepted on the constrained method,
+       and only with the model echoed back: no config, no instruction from here */
+    const isToken = authParam === 'access_token';
+    const method = isToken ? 'BidiGenerateContentConstrained' : 'BidiGenerateContent';
     const url = authParam === 'pass'
       ? authValue
-      : 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?' + authParam + '=' + encodeURIComponent(authValue);
+      : 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.' + method + '?' + authParam + '=' + encodeURIComponent(authValue);
     ws = new WebSocket(url);
-    ws.onopen = () => { sendJson(setupMessage(!!minimal)); resolve(); };
+    ws.onopen = () => {
+      sendJson(isToken ? { setup: { model: AGENT.model } } : setupMessage(!!minimal));
+      resolve();
+    };
     ws.onmessage = (ev) => {
       if (typeof ev.data === 'string') handleMessage(ev.data);
       else if (ev.data instanceof Blob) ev.data.text().then(handleMessage);
@@ -790,7 +811,7 @@ function connect(minimal) {
     ws.onerror = () => { reject(new Error('socket')); };
     ws.onclose = (ev) => {
       if (!inCall) return;
-      if (!gotSetup && !minimal) {
+      if (!gotSetup && !minimal && authParam !== 'access_token') {
         try { ws = null; connect(true).catch(() => {}); return; } catch (e) {}
       }
       if (!gotSetup) {
