@@ -19,6 +19,9 @@
     padding:22px 18px calc(26px + env(safe-area-inset-bottom));
   }
   .wrap{max-width:620px;margin:0 auto}
+  /* line breaking: balance the heading, keep a single word off the last line */
+  h1,h2{text-wrap:balance}
+  p,li{text-wrap:pretty}
   h1{
     font-size:clamp(22px,6.2vw,30px); line-height:1.4; margin:0 0 14px; font-weight:800; letter-spacing:-.2px;
   }
