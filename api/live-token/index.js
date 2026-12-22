@@ -32,8 +32,11 @@ module.exports = async function handler(req, res) {
     return;
   }
 
+  /* An origin is required, not merely checked when present: a server-side script
+     with no Origin header must not be able to mint a token. Browsers always send
+     Origin on a POST fetch, including same-origin. */
   const origin = String(req.headers.origin || '');
-  if (origin && ALLOWED_ORIGINS.indexOf(origin) === -1) {
+  if (!origin || ALLOWED_ORIGINS.indexOf(origin) === -1) {
     res.status(403).json({ error: 'origin' });
     return;
   }
