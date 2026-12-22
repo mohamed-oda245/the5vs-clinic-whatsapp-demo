@@ -19,9 +19,10 @@
   header .wrap{display:flex;flex-direction:column;gap:6px}
   .brand{font-weight:800;font-size:20px;letter-spacing:.01em}
   header p{color:#d8f0ec;font-size:16px}
-  h1{font-size:30px;line-height:1.35;margin:26px 0 10px;font-weight:800}
-  h2{font-size:22px;margin:0 0 12px;font-weight:800}
+  h1{font-size:30px;line-height:1.35;margin:26px 0 10px;font-weight:800;text-wrap:balance}
+  h2{font-size:22px;margin:0 0 12px;font-weight:800;text-wrap:balance}
   section{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:22px;margin:18px 0}
+  section.plain{background:none;border:0;border-radius:0;padding:0}
   p.lead{font-size:18px;color:var(--ink)}
   .muted{color:var(--muted);font-size:15px}
   ul{list-style:none;display:flex;flex-direction:column;gap:10px}
@@ -38,7 +39,7 @@
   .price .num{font-size:44px;font-weight:800;color:var(--brand);line-height:1}
   .price .unit{font-size:18px;color:var(--muted)}
   .facts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
-  .fact{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px}
+  .fact{background:none;border:0;border-radius:0;padding:0;border-top:1px solid var(--line);padding-top:10px}
   .fact b{display:block;font-size:16px}
   .fact span{font-size:14px;color:var(--muted)}
   .cta{display:flex;flex-direction:column;gap:10px;margin-top:8px}
@@ -66,7 +67,7 @@
   <h1>الاستقبال بيقعد ساعتين بيرد على نفس الأسئلة. المساعد بيرد في نفس اللحظة.</h1>
   <p class="lead">مساعد على واتساب بيجاوب على أسئلة المرضى المتكررة، بيحجز الميعاد، وبيأكد أو بيلغي. بالعربي المصري، وبإنجليزي لو المريض كتب إنجليزي.</p>
 
-  <section>
+  <section class="plain">
     <span class="demo-tag">من الديمو · بيانات وهمية</span>
     <h2>شوفه وهو شغال</h2>
     <div class="chat">
