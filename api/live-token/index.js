@@ -12,6 +12,28 @@
 // Origin-checked and rate limited per IP. A request without an allowed origin gets
 // 403, and a flood gets 429.
 
+const { MODEL, LANGUAGE, VOICE, VAD, buildInstruction } = require('./assistant.js');
+
+const STATUS_URL = 'https://raw.githubusercontent.com/mohamed-oda245/the5vs-voice/main/status.json';
+let statusCache = { at: 0, value: null };
+
+/* the same status the page used to fetch; it now goes into the instruction, so the
+   model is told where the work stands without the browser supplying anything */
+async function loadStatus() {
+  if (Date.now() - statusCache.at < 60 * 1000) return statusCache.value;
+  try {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 3000);
+    const r = await fetch(STATUS_URL, { signal: ctl.signal, headers: { 'cache-control': 'no-store' } });
+    clearTimeout(t);
+    if (!r.ok) return statusCache.value;
+    const d = await r.json();
+    if (!d || !d.generated_at) return statusCache.value;
+    statusCache = { at: Date.now(), value: d };
+    return d;
+  } catch (e) { return statusCache.value; }
+}
+
 const ALLOWED_ORIGINS = [
   'https://the5vs-clinic-app.vercel.app',
   'https://throbbing-wind-e6f8.mohamed-sayedoda.workers.dev',
@@ -60,28 +82,34 @@ module.exports = async function handler(req, res) {
   /* The token carries the model and the generation config, locked at mint time.
      A bare token is refused on the socket with 1008 Permission denied, which is why
      the page cannot simply swap the key for a token. */
+  const status = await loadStatus();
   const body = {
     uses: 1,
     expireTime: iso(30 * 60),
     newSessionExpireTime: iso(60),
     bidiGenerateContentSetup: {
-      model: 'models/gemini-live-1',
+      model: MODEL,
       generationConfig: {
         responseModalities: ['AUDIO'],
+        temperature: 0.75,
         speechConfig: {
-          languageCode: 'ar-EG',
-          voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Achird' } },
+          languageCode: LANGUAGE,
+          voiceConfig: { prebuiltVoiceConfig: { voiceName: VOICE } },
         },
       },
+      systemInstruction: { parts: [{ text: buildInstruction(status) }] },
       realtimeInputConfig: {
         automaticActivityDetection: {
           disabled: false,
-          startOfSpeechSensitivity: 'START_SENSITIVITY_HIGH',
-          endOfSpeechSensitivity: 'END_SENSITIVITY_HIGH',
-          prefixPaddingMs: 120,
-          silenceDurationMs: 600,
+          startOfSpeechSensitivity: VAD.startSensitivity,
+          endOfSpeechSensitivity: VAD.endSensitivity,
+          prefixPaddingMs: VAD.prefixPaddingMs,
+          silenceDurationMs: VAD.silenceDurationMs,
         },
       },
+      inputAudioTranscription: { languageCodes: [LANGUAGE] },
+      outputAudioTranscription: {},
+      sessionResumption: {},
     },
   };
 
