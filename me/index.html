@@ -852,7 +852,9 @@ function connect(minimal) {
       if (ev.code === 1008) {
         const sentAudio = MIC.frames > micFramesAtOpen;
         if (!sentAudio) micSilent = true;
-        if (sentAudio || (sessionOpenedAt && Date.now() - sessionOpenedAt > 120000)) idleCloses = 0;
+        /* only a session that actually carried a voice resets the count: a real idle
+           close lands around two minutes, so time alone cannot tell them apart */
+        if (sentAudio) idleCloses = 0;
         else idleCloses++;
         if (idleCloses >= 4) { endCallForGood(micSilent ? 'mic' : 'idle'); return; }
       }
