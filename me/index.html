@@ -611,16 +611,19 @@ async function getAuth() {
   let d = {};
   let ok = false;
   try {
-    const r = await fetch('/api/ticket', { cache: 'no-store' });
+    /* a single-use ephemeral token, minted server-side: one session, one minute to
+       start it, thirty to keep sending. The page then talks to Gemini directly, so
+       the key never reaches the browser and the audio never comes back through us. */
+    const r = await fetch('/api/live-token', { method: 'POST', cache: 'no-store' });
     ok = r.ok;
     d = await r.json();
   } catch (e) {}
   T.tokenMs = Math.round(performance.now() - t0);
-  if (!ok || !d || !d.t || !d.s) {
+  if (!ok || !d || !d.token) {
     setStatus('المكالمة مش متاحة دلوقتي: السيرفر مش قادر يطلع تصريح اتصال.', 'err');
     throw new Error('ticket');
   }
-  return { param: 'pass', value: RELAY_URL + '?t=' + encodeURIComponent(d.t) + '&s=' + encodeURIComponent(d.s) };
+  return { param: 'access_token', value: d.token };
 }
 
 function sendJson(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
