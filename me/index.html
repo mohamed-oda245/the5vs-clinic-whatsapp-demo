@@ -212,6 +212,14 @@ const callBtn = $('callBtn'), statusEl = $('status'), logEl = $('log'),
 $('clinicName').textContent = 'المساعد الصوتي';
 $('clinicSub').textContent = 'اتكلم معاه زي مكالمة. بيسمعك ويرد عليك بصوت، وتقدر تقاطعه في نص الكلام.';
 
+/* what "connected" should say depends on the microphone, not only on the socket: a
+   prompt that never settles must not look like a working call */
+function connectedStatus() {
+  if (micStream) return 'متصل. اتكلم عادي.';
+  if (!micSettled) return 'متصل، بس الميكروفون مستني إذنك.';
+  return 'متصل. اكتب سؤالك.';
+}
+
 function setStatus(msg, kind) {
   statusEl.textContent = msg;
   statusEl.className = 'status' + (kind ? ' ' + kind : '');
@@ -698,7 +706,7 @@ function handleMessage(raw) {
     gotSetup = true;
     reconnectAttempts = 0;
     setVoiceState('listening');
-    setStatus('متصل. اتكلم عادي.', '');
+    setStatus(connectedStatus(), '');
     if (resuming) {
       resuming = false;
       recap();
@@ -743,7 +751,7 @@ function handleMessage(raw) {
    The line drops when the phone locks, when the tab is backgrounded, or when
    the service closes the session. Instead of ending the call, reconnect with a
    fresh pass and pick the conversation back up. */
-let reconnectAttempts = 0, reconnectTimer = null, resuming = false, micFramesAtOpen = 0, micSilent = false, idleCloses = 0, sessionOpenedAt = 0;
+let reconnectAttempts = 0, reconnectTimer = null, resuming = false, micFramesAtOpen = 0, micSilent = false, idleCloses = 0, sessionOpenedAt = 0, micSettled = false;
 
 function transcriptTail(n) {
   try {
@@ -894,19 +902,36 @@ async function startCall() {
     const tSetup = performance.now();
     await connect();
     T.setupMs = Math.round(performance.now() - tSetup);
-    await micPromise;
-    if (!micStream) {
-      showBanner('الميكروفون مش متاح هنا. تقدر <b>تكتب سؤالك</b> تحت والمساعد هيرد عليك <b>بالصوت</b>. لو عايز تتكلم بصوتك، افتح اللينك في <b>Safari</b>.');
-    }
+    /* the call is live the moment the socket is up. The recovery logic keys off this
+       flag, so it must never wait on the microphone: a prompt nobody answers would
+       leave a page that says connected and does nothing when the line drops. */
     inCall = true;
     callBtn.disabled = false;
     callBtn.classList.add('live');
     callBtn.textContent = '✕';
     liveDot.classList.add('on');
     sendBtn.disabled = false;
-    setStatus(micStream ? 'متصل. اتكلم عادي.' : 'متصل. اكتب سؤالك.', '');
     setVoiceState('listening');
     markVoice();
+    micSettled = false;
+    setStatus(connectedStatus(), '');
+    /* a prompt that never settles is the likeliest first visit: say it on the page
+       after five seconds instead of waiting on it silently */
+    const micWatch = setTimeout(() => {
+      if (micSettled || micStream) return;
+      setStatus('متصل، بس الميكروفون مستني إذنك. اختار Allow من أيقونة الميكروفون جنب العنوان، أو اكتب سؤالك تحت.', 'warn');
+      showBanner('المتصفح مستني إذن الميكروفون. في <b>Safari</b>: دوس على <b>aA</b> جنب العنوان، اختار <b>Website Settings</b>، وفعّل <b>Microphone</b>. أو <b>اكتب سؤالك</b> تحت والمساعد هيرد عليك بالصوت.');
+    }, 5000);
+    micPromise.then(() => {
+      micSettled = true;
+      clearTimeout(micWatch);
+      if (!micStream) {
+        setStatus(connectedStatus(), '');
+        showBanner('الميكروفون مش متاح هنا. تقدر <b>تكتب سؤالك</b> تحت والمساعد هيرد عليك <b>بالصوت</b>. لو عايز تتكلم بصوتك، افتح اللينك في <b>Safari</b>.');
+      } else {
+        setStatus(connectedStatus(), '');
+      }
+    });
   } catch (e) {
     callBtn.disabled = false;
     endUi();
