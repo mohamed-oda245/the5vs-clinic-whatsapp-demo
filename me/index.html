@@ -159,7 +159,7 @@ const params = new URLSearchParams(location.search);
 
 /* ---- agent configuration (every knob the Live API gives us) -- *//* ---- agent configuration (every knob the Live API gives us) -- */
 const AGENT = {
-  model: 'models/gemini-4-live',          // free tier: $0 in and out, 65k tokens/min
+  model: 'models/gemini-live-1',         // free tier: audio in and out, Egyptian Arabic, barge-in
   voice: params.get('voice') || 'Achird', // the voice in the recording Negm already heard
   language: 'ar-EG',                      // BCP-47: Egyptian Arabic accent conditioning
   temperature: 0.75,
@@ -167,7 +167,7 @@ const AGENT = {
     startSensitivity: 'START_SENSITIVITY_HIGH',
     endSensitivity: 'END_SENSITIVITY_HIGH', // commit the turn as soon as the voice stops
     prefixPaddingMs: 120,                   // just enough to keep the first syllable
-    silenceDurationMs: 350                  // dead air after a finished sentence
+    silenceDurationMs: 600                  // a thinking pause should not cut him off
   }
 };
 
