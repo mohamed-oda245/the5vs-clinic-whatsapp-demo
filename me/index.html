@@ -836,6 +836,9 @@ function connect(minimal) {
         if (authParam === 'key') {
           setStatus('المفتاح مش صح أو مش مفعّل. افتح aistudio.google.com/apikey، اعمل مفتاح جديد، والزقه هنا تاني.', 'err');
           showSetup('المفتاح اللي اتلصق مش شغال. جرب مفتاح تاني.');
+        } else if (/quota/i.test(String(ev.reason || ''))) {
+          /* the free voice ceiling, not a fault: it clears itself in a minute or two */
+          setStatus('المكالمة ما فتحتش: الحد المجاني للصوت خلص. بيرجع يشتغل خلال دقيقتين.', 'err');
         } else {
           setStatus('المكالمة ما فتحتش. جرب تاني بعد لحظة.', 'err');
         }
