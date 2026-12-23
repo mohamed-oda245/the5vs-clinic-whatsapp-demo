@@ -607,6 +607,7 @@ function stopMic() {
 
 /* ---- live session ------------------------------------------ */
 let ws = null, inCall = false, botLine = null, meLine = null, authParam = 'access_token', authValue = null, gotSetup = false, forMain = false;
+let lastServerAt = 0, expectReplyAt = 0, recoveries = 0, watchdog = null;
 /* the Live API sends transcription in deltas, not cumulative text: the line has to
    be appended to, or the page shows only the last fragment of what was said. */
 let botAcc = '', meAcc = '';
@@ -813,7 +814,8 @@ function handleMessage(raw) {
     }});
     return;
   }
-  const sc = msg.serverContent;
+  lastServerAt = Date.now();
+ const sc = msg.serverContent;
   if (!sc) return;
 
   if (sc.interrupted) { stopPlayback(); botLine = null; botAcc = ''; }
@@ -823,7 +825,8 @@ function handleMessage(raw) {
     const t = sc.inputTranscription.text.trim();
     if (t) { MIC.heardAt = Date.now(); paintMic(); 
       meAcc += joinDelta(meAcc, t);
-      if (!meLine) meLine = bubble(meAcc, 'me'); else updateLine(meLine, meAcc);
+      expectReplyAt = Date.now();
+ if (!meLine) meLine = bubble(meAcc, 'me'); else updateLine(meLine, meAcc);
       if (t.indexOf('الأساسي') > -1) forMain = true;
     }
   }
@@ -835,7 +838,8 @@ function handleMessage(raw) {
       if (!botLine) botLine = bubble(shown, 'bot'); else updateLine(botLine, shown);
     }
   }
-  if (sc.modelTurn && sc.modelTurn.parts) {
+  if (sc.outputTranscription || sc.modelTurn) expectReplyAt = 0;
+ if (sc.modelTurn && sc.modelTurn.parts) {
     for (const p of sc.modelTurn.parts) {
       if (p.inlineData && p.inlineData.data) playPcm24k(p.inlineData.data);
     }
@@ -877,6 +881,7 @@ function connect(minimal) {
 }
 
 function endUi() {
+ stopWatchdog(); expectReplyAt = 0;
   stopPlayback(); stopMic(); stopStatusRefresh();
   callBtn.classList.remove('live', 'ring');
   callBtn.textContent = '☎';
@@ -913,6 +918,8 @@ async function startCall() {
     liveDot.classList.add('on');
     sendBtn.disabled = false;
     setStatus(micStream ? 'متصل. اتكلم عادي.' : 'متصل. اكتب سؤالك.', '');
+ recoveries = 0;
+ startWatchdog();
     markVoice();
   } catch (e) {
     callBtn.disabled = false;
@@ -922,6 +929,55 @@ async function startCall() {
     else if (m === 'token') setStatus('المكالمة مش متاحة دلوقتي. جرب تاني بعد شوية.', 'err');
     else setStatus('مش قادر أفتح المكالمة. جرب تاني.', 'err');
   }
+}
+
+/* The socket can stay open while the model stops answering - seen on 23 Dec:
+   replies stopped about two minutes in and the page still said connected.
+   Watch for a reply that never comes, say so, and rebuild the session. */
+function startWatchdog() {
+  stopWatchdog();
+  watchdog = setInterval(() => {
+    if (!inCall || !expectReplyAt) return;
+    if (Date.now() - expectReplyAt < 20000) return;
+    recoverSession();
+  }, 2000);
+}
+function stopWatchdog() { if (watchdog) { clearInterval(watchdog); watchdog = null; } }
+
+function conversationSeed() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(LOG_KEY) || '[]');
+    if (!arr.length) return '';
+    const tail = arr.slice(-12).map((l) => (l.who === 'me' ? 'المتصل: ' : 'المساعد: ') + l.text).join('\n');
+    return 'المكالمة انقطعت ولحظات ورجعت. دي آخر اللي اتقال قبل الانقطاع، كمّل من غير ما تطلب من المتصل يعيد كلامه:\n' + tail;
+  } catch (e) { return ''; }
+}
+
+async function recoverSession() {
+  if (!inCall) return;
+  expectReplyAt = 0;
+  stopWatchdog();
+  if (recoveries >= 2) {
+    inCall = false;
+    try { if (ws) ws.close(); } catch (e) {}
+    ws = null;
+    endUi();
+    setStatus('انتهت المكالمة. دوس ☎ تبدأ من جديد.', 'err');
+    return;
+  }
+  recoveries++;
+  setStatus('المكالمة انقطعت، بجرب أرجعها…', 'warn');
+  try { if (ws) ws.close(); } catch (e) {}
+  ws = null;
+  gotSetup = false;
+  const auth = await getAuth();
+  authParam = auth.param;
+  authValue = auth.value;
+  await connect();
+  const seed = conversationSeed();
+  if (seed) sendJson({ clientContent: { turns: [{ role: 'user', parts: [{ text: seed }] }], turnComplete: true } });
+  setStatus(micStream ? 'متصل. اتكلم عادي.' : 'متصل. اكتب سؤالك.', '');
+  startWatchdog();
 }
 
 function hangUp() {
@@ -945,7 +1001,8 @@ $('typeForm').addEventListener('submit', async (e) => {
   botLine = null;
   forMain = t.indexOf('الأساسي') > -1;
   markAsk();
-  sendJson({ realtimeInput: { text: t } });
+  expectReplyAt = Date.now();
+ sendJson({ realtimeInput: { text: t } });
 });
 
 loadStatus();
