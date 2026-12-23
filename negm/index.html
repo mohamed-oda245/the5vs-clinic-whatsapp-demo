@@ -882,6 +882,8 @@ function connect(minimal) {
 
 function endUi() {
  stopWatchdog(); expectReplyAt = 0;
+ /* a page that says connected while nothing is live is worse than one that never connected */
+ if (statusEl && statusEl.textContent.indexOf('متصل') === 0) setStatus('انتهت المكالمة. دوس ☎ تبدأ من جديد.', 'warn');
   stopPlayback(); stopMic(); stopStatusRefresh();
   callBtn.classList.remove('live', 'ring');
   callBtn.textContent = '☎';
