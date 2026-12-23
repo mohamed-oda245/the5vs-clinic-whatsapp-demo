@@ -47,6 +47,9 @@
   .term .tick{color:var(--brand);font-weight:800;flex:0 0 auto}
   .term b{font-weight:800}
   .term span{color:var(--muted)}
+  .sub{font-size:15px;font-weight:800;margin:16px 0 6px;color:var(--ink)}
+  .notincluded{background:#fbfafa;border-color:#eee6e4}
+  .notincluded .term{border-bottom-color:#f2eceb}
   .priceline{margin-top:14px;font-size:15px;font-weight:700;color:var(--ink);background:#f0f7f6;border-radius:10px;padding:11px 13px;text-align:center}
   .cta{display:flex;flex-direction:column;gap:10px;margin-top:8px}
   a.btn{display:block;text-align:center;text-decoration:none;font-weight:800;font-size:17px;padding:15px 18px;border-radius:12px}
@@ -119,21 +122,48 @@
     <div class="price" style="border-bottom:1px solid var(--line);padding-top:10px">
       <span class="num">2,500</span><span class="unit">جنيه في الشهر · وهو شغال</span>
     </div>
+    <h3 class="sub">اللي داخل في السعر</h3>
     <div class="terms">
-      <div class="term"><span class="tick">✓</span><span><b>فرع واحد</b>، بالعربي المصري والإنجليزي.</span></div>
-      <div class="term"><span class="tick">✓</span><span><b>أسعار العيادة ومواعيدها</b> وبيانات الدكاترة، من بيانات العيادة نفسها.</span></div>
-      <div class="term"><span class="tick">✓</span><span><b>حجز كامل</b>: الخدمة، الفرع، اليوم، الوقت، الاسم، والموبايل.</span></div>
-      <div class="term"><span class="tick">✓</span><span><b>صفحة للمالك</b> يشوف فيها الحجوزات والأسئلة اللي بتتكرر.</span></div>
-      <div class="term"><span class="tick">✓</span><span><b>٣٠ يوم إصلاحات</b> بعد ما يشتغل، على حسابنا.</span></div>
+      <div class="term"><span class="tick">✓</span><span>فرع واحد، لحد تلات دكاترة.</span></div>
+      <div class="term"><span class="tick">✓</span><span>عربي وإنجليزي في نفس المحادثة.</span></div>
+      <div class="term"><span class="tick">✓</span><span>إجابات العيادة نفسها: الأسعار، المواعيد، الدكاترة، الخدمات، الدفع، الباركينج، التأمين، والعروض الحالية.</span></div>
+      <div class="term"><span class="tick">✓</span><span>حجز كامل جوه المحادثة: الخدمة، الفرع، الميعاد الفاضي، الاسم، والموبايل.</span></div>
+      <div class="term"><span class="tick">✓</span><span>الميعاد بيتحفظ ١٠ دقايق لحد ما المريض يخلص، وبعدها بيرجع متاح.</span></div>
+      <div class="term"><span class="tick">✓</span><span>رقم مرجعي المريض يقوله تاني، ويلغي بيه حجزه.</span></div>
+      <div class="term"><span class="tick">✓</span><span>كل حجز بيتكتب في شيت العيادة: الاسم، الرقم، واللي المريض سأل عليه.</span></div>
+      <div class="term"><span class="tick">✓</span><span>تقرير يومي بالمحادثات والحجوزات والأسئلة اللي احتاجت حد.</span></div>
+      <div class="term"><span class="tick">✓</span><span>أي حاجة بره قايمة الإجابات بتتسجل وبتتبعت للفريق، مش بتتخمين.</span></div>
+      <div class="term"><span class="tick">✓</span><span>الأسئلة الطبية بتترد من غير أي نصيحة، وبتتحول لحد.</span></div>
+      <div class="term"><span class="tick">✓</span><span>٣٠ يوم إصلاحات بعد ما يشتغل، على حسابنا.</span></div>
     </div>
-    <div class="priceline">الرسوم بتتدفع مرة واحدة قبل ما نبدأ، وهي اللي بتموّل البناء. مفيش مفاوضة ومفيش بند مخفي في الفاتورة.</div>
+  </section>
+
+  <section class="notincluded">
+    <h3 class="sub" style="margin-top:0">اللي مش داخل في السعر</h3>
+    <div class="terms">
+      <div class="term"><span class="cross">✕</span><span>رسوم رسايل واتساب من ميتا، بتتحسب على حساب واتساب العيادة نفسه.</span></div>
+      <div class="term"><span class="cross">✕</span><span>الاستضافة، حوالي ٢٧٠ جنيه في الشهر بتتدفع سنوي، على حساب العيادة.</span></div>
+      <div class="term"><span class="cross">✕</span><span>رقم العيادة وتوثيقه.</span></div>
+      <div class="term"><span class="cross">✕</span><span>مصاريف الإعلانات. ومفيش وعد بعدد حجوزات ولا مرضى.</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h3 class="sub" style="margin-top:0">الشروط</h3>
+    <div class="terms">
+      <div class="term"><span class="tick">•</span><span>شهري، من غير مدة إلزامية، وتلغي بإشعار ٣٠ يوم.</span></div>
+      <div class="term"><span class="tick">•</span><span>الـ8,000 بتتدفع مرة واحدة، ومش بترجع لو لغيت.</span></div>
+      <div class="term"><span class="tick">•</span><span>الـ2,500 ثابتة ١٢ شهر من أول تشغيل.</span></div>
+      <div class="term"><span class="tick">•</span><span>لو لغيت، قايمة الإجابات وشيت الحجوزات بيفضلوا بتوع العيادة، والرقم بتاعها.</span></div>
+    </div>
+    <div class="priceline">الأرقام اللي فوق هي اللي بتتدفع. مفيش مفاوضة ومفيش بند مخفي في الفاتورة.</div>
   </section>
 
   <section>
     <h2>عرض تأسيسي · لأول عيادتين بس</h2>
-    <p class="muted" style="margin-bottom:12px">أول عيادتين يمشوا معانا بيدخلوا من غير رسوم تأسيس خالص، بسعر 1,500 جنيه في الشهر. العدد محدود لأن كل عيادة بتاخد بناء كامل، ومش بنقدر نفتح أكتر من اتنين في نفس الوقت.</p>
+    <p class="muted" style="margin-bottom:12px">أول عيادتين يمشوا معانا بيدخلوا من غير رسوم تأسيس، وبيتدفعوا 1,500 جنيه في الشهر بس. ده مش سعر العيادة، ده عدد محدود من أول عيادتين لأن كل عيادة بتاخد بناء كامل، ومش بنفتح أكتر من اتنين في نفس الوقت.</p>
     <div class="price" style="border-bottom:0;padding-bottom:0">
-      <span class="num">1,500</span><span class="unit">جنيه في الشهر · من غير رسوم تأسيس · عيادتين بس</span>
+      <span class="num">1,500</span><span class="unit">جنيه في الشهر · من غير رسوم تأسيس · لأول عيادتين</span>
     </div>
   </section>
 
