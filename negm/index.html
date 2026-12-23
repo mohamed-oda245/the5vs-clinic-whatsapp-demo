@@ -256,6 +256,13 @@ function bubble(text, who) {
 }
 
 /* the transcript keeps the finished line, not the first fragment of it */
+function joinDelta(acc, t) {
+  if (!acc) return t;
+  if (/\s$/.test(acc)) return t;
+  if (/^[،,.؟?!:;]/.test(t)) return t;
+  return ' ' + t;
+}
+
 function updateLine(el, text) {
   if (!el) return;
   el.textContent = text;
@@ -600,6 +607,9 @@ function stopMic() {
 
 /* ---- live session ------------------------------------------ */
 let ws = null, inCall = false, botLine = null, meLine = null, authParam = 'access_token', authValue = null, gotSetup = false, forMain = false;
+/* the Live API sends transcription in deltas, not cumulative text: the line has to
+   be appended to, or the page shows only the last fragment of what was said. */
+let botAcc = '', meAcc = '';
 
 /* --- latency probe: how long from the end of the question to the first sound --- */
 const T = { lastMicAt: 0, askAt: 0, runs: [], tokenMs: 0, setupMs: 0 };
@@ -806,20 +816,22 @@ function handleMessage(raw) {
   const sc = msg.serverContent;
   if (!sc) return;
 
-  if (sc.interrupted) { stopPlayback(); botLine = null; }
+  if (sc.interrupted) { stopPlayback(); botLine = null; botAcc = ''; }
 
   if (sc.interrupted) markAsk();
   if (sc.inputTranscription && sc.inputTranscription.text) {
     const t = sc.inputTranscription.text.trim();
     if (t) { MIC.heardAt = Date.now(); paintMic(); 
-      if (!meLine) meLine = bubble(t, 'me'); else updateLine(meLine, t);
+      meAcc += joinDelta(meAcc, t);
+      if (!meLine) meLine = bubble(meAcc, 'me'); else updateLine(meLine, meAcc);
       if (t.indexOf('الأساسي') > -1) forMain = true;
     }
   }
   if (sc.outputTranscription && sc.outputTranscription.text) {
     const t = sc.outputTranscription.text.trim();
     if (t) {
-      const shown = forMain ? '[FOR MAIN] ' + t : t;
+      botAcc += joinDelta(botAcc, t);
+      const shown = forMain ? '[FOR MAIN] ' + botAcc : botAcc;
       if (!botLine) botLine = bubble(shown, 'bot'); else updateLine(botLine, shown);
     }
   }
@@ -830,7 +842,7 @@ function handleMessage(raw) {
   }
   if (sc.inputTranscription && sc.inputTranscription.text) { markVoice(); onCallerText(sc.inputTranscription.text); }
   if (sc.outputTranscription && sc.outputTranscription.text) markVoice();
-  if (sc.turnComplete) { botLine = null; meLine = null; forMain = false; }
+  if (sc.turnComplete) { botLine = null; meLine = null; forMain = false; botAcc = ''; meAcc = ''; }
 }
 function connect(minimal) {
   return new Promise((resolve, reject) => {
