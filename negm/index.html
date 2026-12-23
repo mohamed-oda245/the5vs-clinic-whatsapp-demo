@@ -707,14 +707,24 @@ async function getAuth() {
   const t0 = performance.now();
   let d = {};
   let ok = false;
-  try {
-    /* POST, not GET: a same-origin GET carries no Origin header, and the relay's gate
-       refuses a request it cannot attribute to an allowed page. A POST carries the
-       page's own Origin, so the gate sees the site it is serving. */
-    const r = await fetch('/api/ticket', { method: 'POST', cache: 'no-store' });
-    ok = r.ok;
-    d = await r.json();
-  } catch (e) {}
+  /* POST, not GET: a same-origin GET carries no Origin header, and the relay's gate
+     refuses a request it cannot attribute to an allowed page. A POST carries the
+     page's own Origin, so the gate sees the site it is serving.
+     Two origins can mint a pass. A static host (Cloudflare Pages) answers 405 to a
+     POST on /api/ticket because there is no function there, so the page falls back
+     to the relay Worker, which mints the same pass on its own origin. */
+  const TICKET_URLS = [
+    '/api/ticket',
+    'https://throbbing-wind-e6f8.mohamed-sayedoda.workers.dev/api/ticket'
+  ];
+  for (const u of TICKET_URLS) {
+    try {
+      const r = await fetch(u, { method: 'POST', cache: 'no-store' });
+      if (!r.ok) continue;
+      const j = await r.json();
+      if (j && j.t && j.s) { d = j; ok = true; break; }
+    } catch (e) {}
+  }
   T.tokenMs = Math.round(performance.now() - t0);
   if (!ok || !d || !d.t || !d.s) {
     setStatus('المكالمة مش متاحة دلوقتي: السيرفر مش قادر يطلع تصريح اتصال.', 'err');
