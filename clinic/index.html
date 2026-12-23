@@ -640,7 +640,7 @@ function connect(minimal) {
         return;
       }
       inCall = false;
-      setStatus(ev.code === 1008 ? 'المكالمة قفلت بعد فترة سكون.' : 'المكالمة قفلت.', 'warn');
+      setStatus('خلص المكالمة', 'warn');
       endUi();
     };
   });
