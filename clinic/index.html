@@ -59,12 +59,6 @@
   .prices li:last-child{border-bottom:0;padding-bottom:0}
   .prices b{font-weight:700;white-space:nowrap;text-align:left}
 
-  .setup{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px}
-  .setup.hidden{display:none}
-  .setupText{margin:0;font-size:15px;color:var(--dim)}
-  .setup .row{display:flex;gap:8px}
-  .setup input{flex:1;min-width:0;min-height:44px;font:inherit;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:#0b1015;color:var(--txt)}
-  .setup button{min-height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--accentBg);color:#fff;font:inherit;font-weight:700}
   .banner{display:none;background:var(--card);border:1px solid var(--amber);color:var(--amber);border-radius:12px;padding:10px 12px;font-size:15px}
   .banner.show{display:block}
 
@@ -88,15 +82,6 @@
     <button id="callBtn" class="orb" aria-label="ابدأ المكالمة">☎</button>
     <p id="status" class="status">جاهز</p>
   </section>
-
-  <div id="setup" class="setup hidden">
-    <p class="setupText">عشان تجرب المكالمة، الصق مفتاح Gemini هنا مرة واحدة. المفتاح بيتخزن على الجهاز ده بس، ومش بيتبعت لأي مكان غير جوجل.</p>
-    <div class="row">
-      <input id="keyInput" type="text" placeholder="Gemini API key" autocomplete="off" autocapitalize="off" spellcheck="false">
-      <button id="keySave" type="button">احفظ</button>
-    </div>
-    <p id="keyMsg" class="setupText"></p>
-  </div>
 
   <div id="banner" class="banner"></div>
 
@@ -131,13 +116,13 @@
 
 <script>
 /* ============================================================
-   Clinic voice receptionist — Gemini Live, browser only.
+   Clinic voice receptionist — live voice model, browser only.
    One page, one tap, Egyptian Arabic. No build step.
    ============================================================ */
 
 /* ---- auth --------------------------------------------------
-   The API key never reaches this page. The page asks its own origin
-   for a short-lived Gemini Live token (/api/token) and connects with
+   No key ever reaches this page. The page asks its own origin
+   for a short-lived session pass and connects with
    that. ?key= is for local testing only. */
 
 /* ---- the clinics ------------------------------------------ */
@@ -465,40 +450,6 @@ function noteFirstAudio() {
 
 let tokenCache = null;
 
-function showSetup(msg) {
-  const box = document.getElementById('setup');
-  if (!box) return;
-  box.classList.remove('hidden');
-  if (msg) document.getElementById('keyMsg').textContent = msg;
-}
-function hideSetup() {
-  const box = document.getElementById('setup');
-  if (box) box.classList.add('hidden');
-}
-
-function prefetchToken() {
-  fetch('/api/token', { cache: 'no-store' })
-    .then((r) => (r.ok ? r.json() : null))
-    .then((d) => { if (d && d.token) tokenCache = { param: 'access_token', value: d.token, at: Date.now() }; })
-    .catch(() => {});
-}
-
-function storedKey() {
-  try { return (localStorage.getItem('gemini_key') || '').trim(); } catch (e) { return ''; }
-}
-
-/* the key comes from our own function, once per call; nothing is stored here */
-let serverKeyCache = '';
-async function serverKey() {
-  if (serverKeyCache) return serverKeyCache;
-  try {
-    const r = await fetch('/api/session', { cache: 'no-store' });
-    const d = await r.json().catch(() => ({}));
-    if (r.ok && d.key) serverKeyCache = String(d.key).trim();
-  } catch (e) {}
-  return serverKeyCache;
-}
-
 /* the relay: the page never holds a key. It asks its own origin for a 120-second
    pass, and the Worker checks that pass server to server before it connects. */
 const RELAY_ORIGIN = 'https://throbbing-wind-e6f8.mohamed-sayedoda.workers.dev';
@@ -631,12 +582,7 @@ function connect(minimal) {
         /* no session ever came up: say what failed and offer the key panel */
         inCall = false;
         endUi();
-        if (authParam === 'key') {
-          setStatus('المفتاح مش صح أو مش مفعّل. افتح aistudio.google.com/apikey، اعمل مفتاح جديد، والزقه هنا تاني.', 'err');
-          showSetup('المفتاح اللي اتلصق مش شغال. جرب مفتاح تاني.');
-        } else {
-          setStatus('المكالمة ما فتحتش. جرب تاني بعد لحظة.', 'err');
-        }
+        setStatus('المكالمة ما فتحتش. جرب تاني بعد لحظة.', 'err');
         return;
       }
       inCall = false;
@@ -712,33 +658,6 @@ $('typeForm').addEventListener('submit', async (e) => {
   markAsk();
   sendJson({ realtimeInput: { text: t } });
 });
-
-/* first run: is there a token route, or does the caller need to paste a key? */
-(async function boot() {
-  hideSetup(); return;   // the relay holds the key, there is nothing to ask for
-  const before = tokenCache;
-  prefetchToken();
-  await new Promise((r) => setTimeout(r, 1200));
-  const tokenWorks = tokenCache && tokenCache !== before;
-  if (!tokenWorks && !storedKey()) {
-    showSetup('محتاج مفتاح Gemini عشان المكالمة تشتغل. بيتخزن على الجهاز ده بس.');
-  }
-})();
-
-(function wireKeyPanel() {
-  const save = document.getElementById('keySave');
-  const input = document.getElementById('keyInput');
-  const msg = document.getElementById('keyMsg');
-  if (!save) return;
-  save.addEventListener('click', () => {
-    const v = (input.value || '').trim();
-    if (v.length < 20) { msg.textContent = 'المفتاح قصير. اتأكد إنك لصقت المفتاح كامل.'; return; }
-    try { localStorage.setItem('gemini_key', v); } catch (e) {}
-    input.value = '';
-    hideSetup();
-    setStatus('المفتاح اتخزن. اضغط الزرار واتكلم.');
-  });
-})();
 
 /* iOS: resume audio when the tab comes back */
 document.addEventListener('visibilitychange', () => {
