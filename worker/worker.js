@@ -15,6 +15,7 @@
 
 const ALLOWED_ORIGINS = [
   'https://the5vs-clinic-app.vercel.app',
+  'https://the5vs-clinic-demos.pages.dev',
   'https://throbbing-wind-e6f8.mohamed-sayedoda.workers.dev',
 ];
 const VERIFY_URL = 'https://the5vs-clinic-app.vercel.app/api/ticket/verify';
@@ -107,7 +108,9 @@ export default {
     }
 
     if (url.pathname === '/api/ticket') {
-      if (origin && ALLOWED_ORIGINS.indexOf(origin) === -1) {
+      /* a request with no Origin cannot be attributed to a page we serve, so it is
+         refused outright; this matches what the deployed Worker does. */
+      if (!origin || ALLOWED_ORIGINS.indexOf(origin) === -1) {
         console.log('[refuse] ticket-origin ip=' + ip + ' origin=' + origin);
         return json({ error: 'origin' }, 403);
       }
