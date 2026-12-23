@@ -35,7 +35,7 @@
 
   /* the transcript is the page */
   .talk{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px}
-  .log{display:flex;flex-direction:column;gap:8px;max-height:230px;overflow-y:auto;padding:0;margin:0}
+  .log{display:flex;flex-direction:column;gap:8px;max-height:300px;overflow-y:auto;padding:0;margin:0}
   .b{font-size:15px;padding:8px 11px;border-radius:12px;max-width:88%;animation:rise .2s ease-out}
   .b.me{background:#1b2733;margin-inline-start:auto}
   .b.bot{background:#0f1a22;border:1px solid var(--line)}
@@ -55,9 +55,10 @@
   .prices{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
   .prices h2{font-size:20px;line-height:1.4;margin:0 0 8px;font-weight:800}
   .prices ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-  .prices li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:8px}
+  .prices li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1px solid var(--line);padding-bottom:8px}
+  .prices li span{flex:1 1 auto;min-width:0}
   .prices li:last-child{border-bottom:0;padding-bottom:0}
-  .prices b{font-weight:700;white-space:nowrap}
+  .prices b{flex:0 0 auto;font-weight:700;white-space:nowrap}
 
   .setup{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px}
   .setup.hidden{display:none}
@@ -101,7 +102,7 @@
   <div id="banner" class="banner"></div>
 
   <section class="talk" aria-label="المكالمة">
-    <div id="log" class="log" aria-live="polite">
+    <div id="log" class="log" aria-live="polite" tabindex="0" aria-label="نص المكالمة">
       <div class="b me">بكام الكشف؟</div>
       <div class="b bot">الكشف الاستشاري ٥٠٠ جنيه، وبيتخصم من تكلفة العملية.</div>
       <div class="b me">وعندكم بوتوكس؟ بكام؟</div>
@@ -147,7 +148,7 @@ const CLINICS = {
     nameAr: 'عيادة سيرين للجراحة التجميلية',
     nameLatin: 'Serene Clinic',
     doctorAr: 'د. هالة',
-    tagline: 'مساعد الاستقبال الصوتي. اضغط الزرار واتكلم معاه زي أي مكالمة تليفون.',
+    tagline: 'د. هالة · المهندسين والتجمع الخامس والإسكندرية · يوميًا ١١ الصبح لـ ٩ بالليل',
     hours: 'كل يوم من ١١ الصبح لـ ٩ بالليل، والجمعة من ٢ الضهر لـ ٩ بالليل',
     branches: [
       'المهندسين — ٢٧ شارع جامعة الدول العربية، الدور الرابع',
