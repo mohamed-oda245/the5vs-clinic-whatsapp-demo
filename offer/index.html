@@ -121,12 +121,9 @@
   <section class="pricecard">
     <h2>السعر</h2>
     <div class="price">
-      <span class="num">8,000</span><span class="unit">جنيه مرة واحدة · بناء المساعد</span>
+      <span class="num" data-clinic-num></span><span class="unit" data-clinic-unit></span>
     </div>
-    <div class="price" style="border-bottom:1px solid var(--line);padding-top:10px">
-      <span class="num">2,500</span><span class="unit">جنيه في الشهر · وهو شغال</span>
-    </div>
-    <p class="cap"><b>لعيادة واحدة، لحد 300 مريض بيكلموا على واتساب في الشهر</b>، من غير حساب لكل مريض ولا رسوم على الرسايل.</p>
+    <p class="cap" data-clinic-terms></p>
     <h3 class="sub">اللي داخل في السعر</h3>
     <div class="terms">
       <div class="term"><span class="tick">✓</span><span>فرع واحد، لحد تلات دكاترة.</span></div>
@@ -156,21 +153,13 @@
   <section>
     <h3 class="sub" style="margin-top:0">الشروط</h3>
     <div class="terms">
-      <div class="term"><span class="tick">•</span><span>شهري، من غير مدة إلزامية، وتلغي بإشعار ٣٠ يوم.</span></div>
-      <div class="term"><span class="tick">•</span><span>الـ8,000 بتتدفع مرة واحدة، ومش بترجع لو لغيت.</span></div>
-      <div class="term"><span class="tick">•</span><span>الـ2,500 ثابتة ١٢ شهر من أول تشغيل.</span></div>
+      <div class="term"><span class="tick">•</span><span>شهري، من غير مدة إلزامية، وتلغي في أي وقت.</span></div>
       <div class="term"><span class="tick">•</span><span>لو لغيت، قايمة الإجابات وشيت الحجوزات بيفضلوا بتوع العيادة، والرقم بتاعها.</span></div>
     </div>
     <div class="priceline">الأرقام اللي فوق هي اللي بتتدفع. مفيش مفاوضة ومفيش بند مخفي في الفاتورة.</div>
   </section>
 
-  <section>
-    <h2>عرض تأسيسي · لأول عيادتين بس</h2>
-    <p class="muted" style="margin-bottom:12px">أول عيادتين يمشوا معانا بيدخلوا من غير رسوم تأسيس، وبيتدفعوا 1,500 جنيه في الشهر بس. ده مش سعر العيادة، ده عدد محدود من أول عيادتين لأن كل عيادة بتاخد بناء كامل، ومش بنفتح أكتر من اتنين في نفس الوقت.</p>
-    <div class="price" style="border-bottom:0;padding-bottom:0">
-      <span class="num">1,500</span><span class="unit">جنيه في الشهر · من غير رسوم تأسيس · لأول عيادتين</span>
-    </div>
-  </section>
+  
 
   <section>
     <h2>لو عايز تجربه على عيادتك</h2>
@@ -186,5 +175,22 @@
     الديمو اللي في الصفحة دي بيانات وهمية ومعلّمة على الشاشة. مفيش عيادة حقيقية وراه.
   </footer>
 </main>
+<script>
+(function () {
+  var num = document.querySelector('[data-clinic-num]');
+  if (!num) return;
+  var unit = document.querySelector('[data-clinic-unit]');
+  var terms = document.querySelector('[data-clinic-terms]');
+  fetch('https://the5vs-site.vercel.app/prices.json').then(function (r) { return r.json(); }).then(function (p) {
+    var c = p.clinic_assistant, L = c.ar;
+    num.textContent = c.monthly_egp.toLocaleString('en-US');
+    unit.textContent = L.currency_unit + ' ' + L.per_month;
+    terms.textContent = L.terms.join(' \u00b7 ');
+  }).catch(function () {
+    num.textContent = '';
+    if (terms) terms.textContent = '\u0627\u0633\u0623\u0644\u0646\u0627 \u0639\u0644\u0649 \u0648\u0627\u062a\u0633\u0627\u0628';
+  });
+})();
+</script>
 </body>
 </html>
