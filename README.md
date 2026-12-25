@@ -65,7 +65,9 @@ with no key of any kind from the visitor:
 
 - https://the5vs-clinic-demos.pages.dev/clinic/ is the voice page: press the button and talk.
 - https://the5vs-clinic-demos.pages.dev/negm/ is a trial page for one clinic, same engine, same page.
-- https://the5vs-clinic-demos.pages.dev/demo/tam/ and the other slugs under `/demo/` are the text demos.
+- The text demo is the Vercel URL at the top. The old `/demo/<slug>/` links on the Pages host no longer
+  serve demos: that host answers any unknown path with the agency page, so a `/demo/` link lands a
+  visitor on something unrelated. Do not link them.
 
 The browser never holds a Gemini key. The page asks a Cloudflare Worker for a single-use pass at
 `/api/ticket`, the Worker checks the request came from an allowed page, mints the pass, and then
@@ -129,4 +131,5 @@ With no API key nothing reaches a model at all, so the measured cost is zero and
 - `clinic/index.html`, `negm/index.html`, `me/index.html`: the voice pages, one file each, no build step
 - `offer/index.html`: the clinic offer page
 - `worker/worker.js`: the voice relay (Cloudflare Worker) that holds the model key and gates the session
+
 
