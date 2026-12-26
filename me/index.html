@@ -162,7 +162,7 @@ const params = new URLSearchParams(location.search);
 
 /* ---- agent configuration (every knob the Live API gives us) -- *//* ---- agent configuration (every knob the Live API gives us) -- */
 const AGENT = {
-  model: 'models/gemini-live-1',         // free tier: audio in and out, Egyptian Arabic, barge-in
+  model: 'models/gemini-4-live',         // free tier: audio in and out, Egyptian Arabic, barge-in
   voice: params.get('voice') || 'Achird', // the voice in the recording Negm already heard
   language: 'ar-EG',                      // BCP-47: Egyptian Arabic accent conditioning
   temperature: 0.75,
@@ -255,6 +255,21 @@ function updateLine(el, text) {
     const i = Number(el.dataset.idx);
     if (i >= 0 && arr[i]) { arr[i].text = text; localStorage.setItem(LOG_KEY, JSON.stringify(arr)); }
   } catch (e) {}
+}
+
+/* The service sends the transcript in pieces as it speaks, not as one finished line.
+   Writing each piece over the last one left only the final fragment on screen, which read
+   as an answer being cut when the audio was complete. Append, unless the piece is the whole
+   line so far (some sessions send cumulative text). */
+function appendLine(el, chunk) {
+  if (!el || !chunk) return;
+  const cur = el.textContent || '';
+  let next;
+  if (!cur) next = chunk;
+  else if (chunk.indexOf(cur) === 0) next = chunk;
+  else if (cur.slice(-chunk.length) === chunk) next = cur;
+  else next = cur + (/\s$/.test(cur) || /^\s/.test(chunk) ? '' : ' ') + chunk;
+  updateLine(el, next);
 }
 
 /* ---- environment checks ------------------------------------ */
@@ -489,14 +504,22 @@ async function startMic() {
 
 /* if the line goes quiet, say one short line, once, then wait without nagging */
 let quietTimer = null, quietAsked = false;
-function markVoice() { quietAsked = false; if (quietTimer) { clearTimeout(quietTimer); quietTimer = null; } scheduleQuiet(); }
+/* Only the caller re-arms the nudge. The model's own voice used to re-arm it, so every reply
+   was followed by another "انت معايا؟" five seconds later, forever: the loop that made a
+   working call feel broken. It now fires once after twelve quiet seconds and waits. */
+function markVoice(kind) {
+  if (kind === 'user') { quietAsked = false; }
+  if (quietTimer) { clearTimeout(quietTimer); quietTimer = null; }
+  scheduleQuiet();
+}
 function scheduleQuiet() {
   if (quietTimer) clearTimeout(quietTimer);
   quietTimer = setTimeout(() => {
     if (!inCall || quietAsked) return;
+    if (VOICE.state === 'speaking' || playing.length) { scheduleQuiet(); return; }
     quietAsked = true;
     sendJson({ clientContent: { turns: [{ role: 'user', parts: [{ text: '[المتصل ساكت من خمس ثواني. لو لسه موجود، اسأله مرة واحدة بلطف وبالمصري: انت معايا؟ وبعد كده استنى من غير ما تكرر.]' }] }], turnComplete: true } });
-  }, 5000);
+  }, 12000);
 }
 
 function stopMic() {
@@ -614,13 +637,45 @@ async function serverKey() {
 
 /* the relay: the page never holds a key. It asks its own origin for a 120-second
    pass, and the Worker checks that pass server to server before it connects. */
+/* The relay's own origin. The pass is minted there, not here: this host has no
+   Pages Functions, so /api/ticket on this origin answers with the site's HTML. */
+const RELAY_ORIGIN = 'https://throbbing-wind-e6f8.mohamed-sayedoda.workers.dev';
 const RELAY_URL = 'wss://throbbing-wind-e6f8.mohamed-sayedoda.workers.dev/live';
+
+/* Open signal: three counters on the relay, so "did he open it, did he tap it, did a call
+   connect" is a number instead of a question to him. Counts only - the event name and a
+   timestamp, no ip, no user agent, no content. Fire and forget: never awaited, and a failed
+   beacon is silent so it can never delay or block the call. */
+function beacon(e) {
+  try {
+    fetch(RELAY_ORIGIN + '/e', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ e: e }),
+      keepalive: true
+    }).catch(function () {});
+  } catch (err) {}
+}
 
 async function getAuth() {
   const t0 = performance.now();
   /* the direct path: our own function mints a single-use token that already carries
      the model, the voice, the turn-taking and the instruction. Nothing about how the
      assistant behaves travels from this page any more. */
+  /* The relay first: its ticket is the only mint that exists on this host, and the
+     Worker checks the pass server to server before it opens the call. */
+  let d = {};
+  let ok = false;
+  try {
+    const r = await fetch(RELAY_ORIGIN + '/api/ticket', { cache: 'no-store' });
+    ok = r.ok;
+    d = await r.json().catch(() => ({}));
+  } catch (e) {}
+  if (ok && d && d.t && d.s) {
+    T.tokenMs = Math.round(performance.now() - t0);
+    return { param: 'pass', value: RELAY_URL + '?t=' + encodeURIComponent(d.t) + '&s=' + encodeURIComponent(d.s) };
+  }
+  /* Fallback: a direct token minted on this origin, for a host that has one. */
   try {
     const r = await fetch('/api/live-token', { method: 'POST', cache: 'no-store' });
     if (r.ok) {
@@ -631,20 +686,9 @@ async function getAuth() {
       }
     }
   } catch (e) {}
-  /* the relay: if the mint is down, the old path still opens the call */
-  let d = {};
-  let ok = false;
-  try {
-    const r = await fetch('/api/ticket', { cache: 'no-store' });
-    ok = r.ok;
-    d = await r.json();
-  } catch (e) {}
   T.tokenMs = Math.round(performance.now() - t0);
-  if (!ok || !d || !d.t || !d.s) {
-    setStatus('المكالمة مش متاحة دلوقتي: السيرفر مش قادر يطلع تصريح اتصال.', 'err');
-    throw new Error('ticket');
-  }
-  return { param: 'pass', value: RELAY_URL + '?t=' + encodeURIComponent(d.t) + '&s=' + encodeURIComponent(d.s) };
+  setStatus('المكالمة مش متاحة دلوقتي: السيرفر مش قادر يطلع تصريح اتصال.', 'err');
+  throw new Error('ticket');
 }
 
 function sendJson(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
@@ -728,7 +772,7 @@ function handleMessage(raw) {
   if (sc.inputTranscription && sc.inputTranscription.text) {
     const t = sc.inputTranscription.text.trim();
     if (t) { MIC.heardAt = Date.now(); paintMic(); 
-      if (!meLine) meLine = bubble(t, 'me'); else updateLine(meLine, t);
+      if (!meLine) meLine = bubble(t, 'me'); else appendLine(meLine, t);
       if (t.indexOf('الأساسي') > -1) forMain = true;
     }
   }
@@ -736,7 +780,7 @@ function handleMessage(raw) {
     const t = sc.outputTranscription.text.trim();
     if (t) {
       const shown = forMain ? '[FOR MAIN] ' + t : t;
-      if (!botLine) botLine = bubble(shown, 'bot'); else updateLine(botLine, shown);
+      if (!botLine) botLine = bubble(shown, 'bot'); else appendLine(botLine, shown);
     }
   }
   if (sc.modelTurn && sc.modelTurn.parts) {
@@ -744,8 +788,8 @@ function handleMessage(raw) {
       if (p.inlineData && p.inlineData.data) playPcm24k(p.inlineData.data);
     }
   }
-  if (sc.inputTranscription && sc.inputTranscription.text) markVoice();
-  if (sc.outputTranscription && sc.outputTranscription.text) markVoice();
+  if (sc.inputTranscription && sc.inputTranscription.text) markVoice('user');
+  if (sc.outputTranscription && sc.outputTranscription.text) markVoice('model');
   if (sc.turnComplete) { botLine = null; meLine = null; forMain = false; }
 }
 /* ---- staying connected -------------------------------------
@@ -907,6 +951,7 @@ async function startCall() {
        flag, so it must never wait on the microphone: a prompt nobody answers would
        leave a page that says connected and does nothing when the line drops. */
     inCall = true;
+    beacon('connected');
     callBtn.disabled = false;
     callBtn.classList.add('live');
     callBtn.textContent = '✕';
@@ -951,7 +996,7 @@ function hangUp() {
   setStatus('قفلت المكالمة.');
 }
 
-callBtn.addEventListener('click', () => { inCall ? hangUp() : startCall(); });
+callBtn.addEventListener('click', () => { if (!inCall) beacon('tap'); inCall ? hangUp() : startCall(); });
 
 /* typed turn: same session, spoken answer */
 $('typeForm').addEventListener('submit', async (e) => {
@@ -964,6 +1009,7 @@ $('typeForm').addEventListener('submit', async (e) => {
   botLine = null;
   forMain = t.indexOf('الأساسي') > -1;
   markAsk();
+  markVoice('user');
   sendJson({ realtimeInput: { text: t } });
 });
 
@@ -971,6 +1017,7 @@ loadStatus();
 
 /* first run: is there a token route, or does the caller need to paste a key? */
 (async function boot() {
+  beacon('open');
   hideSetup(); return;   // the relay holds the key, there is nothing to ask for
   const before = tokenCache;
   prefetchToken();
