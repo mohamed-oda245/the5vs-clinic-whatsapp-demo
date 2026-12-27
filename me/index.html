@@ -678,13 +678,14 @@ async function getAuth() {
   let d = {};
   let ok = false;
   try {
-    const r = await fetch(RELAY_ORIGIN + '/api/ticket', { cache: 'no-store' });
+    const r = await fetch(RELAY_ORIGIN + '/api/ticket?c=me', { cache: 'no-store' });
     ok = r.ok;
     d = await r.json().catch(() => ({}));
+    if (!ok && d && d.error === 'busy') { setStatus('الخط مشغول دلوقتي. جرب تاني بعد دقيقتين.', 'warn'); throw new Error('busy'); }
   } catch (e) {}
   if (ok && d && d.t && d.s) {
     T.tokenMs = Math.round(performance.now() - t0);
-    return { param: 'pass', value: RELAY_URL + '?t=' + encodeURIComponent(d.t) + '&s=' + encodeURIComponent(d.s) };
+    return { param: 'pass', value: RELAY_URL + '?t=' + encodeURIComponent(d.t) + '&s=' + encodeURIComponent(d.s) + '&c=me' };
   }
   /* Fallback: a direct token minted on this origin, for a host that has one. */
   try {
@@ -1022,6 +1023,7 @@ async function startCall() {
     endUi();
     const m = String(e && e.message || '');
     if (m === 'no-key') setStatus('المكالمة مش متاحة دلوقتي: الخدمة مش متظبطة.', 'err');
+    else if (m === 'busy') setStatus('الخط مشغول دلوقتي. جرب تاني بعد دقيقتين.', 'warn');
     else if (m === 'token') setStatus('المكالمة مش متاحة دلوقتي. جرب تاني بعد شوية.', 'err');
     else setStatus('مش قادر أفتح المكالمة. جرب تاني.', 'err');
   }
