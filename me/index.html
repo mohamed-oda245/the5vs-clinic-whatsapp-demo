@@ -97,20 +97,11 @@
     <span id="micStat">الميكروفون: مقفول</span>
   </div>
 
-  <div id="setup" class="setup hidden">
-    <p class="setupText">عشان تجرب المكالمة، الصق مفتاح Gemini هنا مرة واحدة. المفتاح بيتخزن على الجهاز ده بس، ومش بيتبعت لأي مكان غير جوجل.</p>
-    <div class="row">
-      <input id="keyInput" type="text" placeholder="Gemini API key" autocomplete="off" autocapitalize="off" spellcheck="false">
-      <button id="keySave" type="button">احفظ</button>
-    </div>
-    <p id="keyMsg" class="setupText"></p>
-  </div>
-
-  <div id="banner" class="banner"></div>
+  <div id="setup" class="setup hidden"></div>
 
   <p class="sub" id="logNote" style="margin:0">كل اللي بيتقال هنا بيتسجل على الصفحة دي بس. زرار <b>انسخ المحادثة</b> بياخدها نص عادي تبعته لمحمد.</p>
-  <button id="sendBtn" class="send2" type="button">ابعت المحادثة لمحمد في iMessage</button>
-  <p id="sendMsg" class="sub" style="margin:0;color:#ffbf6b;min-height:16px">ده بيفتح iMessage ومكتوب فيه كل اللي اتقال. انت بس تدوس إرسال.</p>
+  <button id="sendBtn" class="send2" type="button" disabled aria-disabled="true" title="مقفول لحد ما رقم العيادة يتسجل">الإرسال بالرسائل مقفول دلوقتي</button>
+  <p id="sendMsg" class="sub" style="margin:0;color:#ffbf6b;min-height:16px">الإرسال بالرسائل مقفول لحد ما رقم العيادة يتسجل عندنا. المحادثة دي على الجهاز ده بس، وبتتمسح أول ما تبدأ مكالمة جديدة.</p>
   <button id="copyBtn" class="copy" type="button">انسخ المحادثة بدل كده</button>
   <p id="copyMsg" class="sub" style="margin:0;color:#1f9d63;min-height:16px"></p>
 
@@ -230,9 +221,25 @@ function setStatus(msg, kind) {
   statusEl.className = 'status' + (kind ? ' ' + kind : '');
 }
 const LOG_KEY = 'voice_transcript';
+/* One call, one log. The transcript used to live in localStorage with no session
+   boundary, so on a shared tablet the copy and send buttons carried the previous
+   patient's words. The log is cleared when a call starts (clearLog) and anything
+   older than 24 hours is dropped on write, so a stale entry cannot survive a shift. */
+const LOG_TTL_MS = 24 * 60 * 60 * 1000;
+function freshLog(arr) {
+  const cut = Date.now() - LOG_TTL_MS;
+  return (Array.isArray(arr) ? arr : []).filter(function (l) {
+    const t = Date.parse(l && l.at ? l.at : '');
+    return isFinite(t) && t >= cut;
+  });
+}
+function clearLog() {
+  try { localStorage.removeItem(LOG_KEY); } catch (e) {}
+  try { if (logEl) logEl.textContent = ''; } catch (e) {}
+}
 function remember(who, text) {
   try {
-    const arr = JSON.parse(localStorage.getItem(LOG_KEY) || '[]');
+    const arr = freshLog(JSON.parse(localStorage.getItem(LOG_KEY) || '[]'));
     arr.push({ who, text, at: new Date().toISOString() });
     while (arr.length > 200) arr.shift();
     localStorage.setItem(LOG_KEY, JSON.stringify(arr));
@@ -255,7 +262,7 @@ function updateLine(el, text) {
   if (!el) return;
   el.textContent = text;
   try {
-    const arr = JSON.parse(localStorage.getItem(LOG_KEY) || '[]');
+    const arr = freshLog(JSON.parse(localStorage.getItem(LOG_KEY) || '[]'));
     const i = Number(el.dataset.idx);
     if (i >= 0 && arr[i]) { arr[i].text = text; localStorage.setItem(LOG_KEY, JSON.stringify(arr)); }
   } catch (e) {}
@@ -804,7 +811,7 @@ let reconnectAttempts = 0, reconnectTimer = null, resuming = false, micFramesAtO
 
 function transcriptTail(n) {
   try {
-    const arr = JSON.parse(localStorage.getItem(LOG_KEY) || '[]');
+    const arr = freshLog(JSON.parse(localStorage.getItem(LOG_KEY) || '[]'));
     return arr.slice(-n).map((l) => (l.who === 'me' ? 'محمد: ' : 'المساعد: ') + l.text).join('\n');
   } catch (e) { return ''; }
 }
@@ -934,6 +941,7 @@ function endUi() {
 
 async function startCall() {
   micSilent = false; reconnectAttempts = 0; idleCloses = 0;
+  clearLog();                      // no words from a previous patient survive into this call
   setPlaybackSession();
   ensureCtx();
   if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
@@ -1022,6 +1030,9 @@ loadStatus();
 /* first run: is there a token route, or does the caller need to paste a key? */
 (async function boot() {
   beacon('open');
+  /* a key was once kept in localStorage with no expiry and no way to remove it from
+     the page. The relay mints the pass now, so nothing needs a key here: purge it. */
+  try { localStorage.removeItem('gemini_key'); } catch (e) {}
   hideSetup(); return;   // the relay holds the key, there is nothing to ask for
   const before = tokenCache;
   prefetchToken();
@@ -1050,7 +1061,7 @@ loadStatus();
 /* the conversation as plain text, capped so the SMS body stays sendable */
 function transcriptText(limit) {
   let arr = [];
-  try { arr = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); } catch (e) {}
+  try { arr = freshLog(JSON.parse(localStorage.getItem(LOG_KEY) || '[]')); } catch (e) {}
   if (!arr.length) return '';
   const stamp = new Date().toLocaleString('ar-EG', { timeZone: 'Africa/Cairo' });
   let body = arr.map((l) => (l.who === 'me' ? 'محمد: ' : 'المساعد: ') + l.text).join('\n');
@@ -1058,10 +1069,16 @@ function transcriptText(limit) {
   return 'محادثة صوتية — ' + stamp + '\n\n' + body;
 }
 
+/* The send button used to post a patient's words by SMS to a number that is ours.
+   Until a clinic has given us its own number through onboarding, this button must not
+   be able to send anything: no number is configured, so no link is built. */
+window.CLINIC_SMS_NUMBER = window.CLINIC_SMS_NUMBER || '';
 window.__smsUrl = function () {
+  const to = String(window.CLINIC_SMS_NUMBER || '').replace(/[^+0-9]/g, '');
+  if (!to) return null;
   const text = transcriptText(1200);
   if (!text) return null;
-  return 'sms:+16283049322&body=' + encodeURIComponent(text);
+  return 'sms:' + to + '&body=' + encodeURIComponent(text);
 };
 
 (function wireSend() {
@@ -1070,7 +1087,7 @@ window.__smsUrl = function () {
   if (!btn) return;
   btn.addEventListener('click', () => {
     const url = window.__smsUrl();
-    if (!url) { msg.textContent = 'لسه مفيش كلام في المحادثة.'; return; }
+    if (!url) { msg.textContent = 'الإرسال مقفول لحد ما رقم العيادة يتسجل عندنا. انسخ المحادثة بدل كده.'; return; }
     msg.textContent = 'بيفتح iMessage دلوقتي…';
     window.location.href = url;
   });
@@ -1104,3 +1121,4 @@ document.addEventListener('visibilitychange', () => {
 </script>
 </body>
 </html>
+
