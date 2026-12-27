@@ -257,6 +257,15 @@ function setStatus(msg, kind) {
   statusEl.className = 'status' + (kind ? ' ' + kind : '');
 }
 function bubble(text, who) {
+  /* the model's transcription arrives in pieces: a later piece can be the tail of the
+     line already on screen. Merging it keeps one spoken line as one bubble instead of
+     showing the opening line twice. */
+  const prev = logEl.lastElementChild;
+  if (who === 'bot' && prev && prev.classList && prev.classList.contains('bot')) {
+    const p = prev.textContent || '';
+    if (p && text && p.indexOf(text) !== -1) return prev;
+    if (p && text && text.indexOf(p) === 0) { prev.textContent = text; logEl.scrollTop = logEl.scrollHeight; return prev; }
+  }
   const d = document.createElement('div');
   d.className = 'b ' + who;
   d.textContent = text;
@@ -464,16 +473,22 @@ async function getAuth() {
   try {
     /* the pass comes from the relay's own origin, so this page needs no function
        of its own: no /api/ticket on Vercel, no /api/token, nothing to mint here. */
-    const r = await fetch(RELAY_ORIGIN + '/api/ticket', { cache: 'no-store' });
+    /* ?c= names the clinic: the relay counts sessions per clinic, not per address,
+       so one busy office cannot lock another out. */
+    const r = await fetch(RELAY_ORIGIN + '/api/ticket?c=' + encodeURIComponent(clinic.id), { cache: 'no-store' });
     ok = r.ok;
     d = await r.json();
+    if (!ok && d && d.error === 'busy') {
+      setStatus('الخط مشغول دلوقتي. جرب تاني بعد دقيقتين، أو كلمنا على واتساب.', 'warn');
+      throw new Error('busy');
+    }
   } catch (e) {}
   T.tokenMs = Math.round(performance.now() - t0);
   if (!ok || !d || !d.t || !d.s) {
     setStatus('المكالمة مش متاحة دلوقتي: السيرفر مش قادر يطلع تصريح اتصال.', 'err');
     throw new Error('ticket');
   }
-  return { param: 'pass', value: RELAY_URL + '?t=' + encodeURIComponent(d.t) + '&s=' + encodeURIComponent(d.s) };
+  return { param: 'pass', value: RELAY_URL + '?t=' + encodeURIComponent(d.t) + '&s=' + encodeURIComponent(d.s) + '&c=' + encodeURIComponent(clinic.id) };
 }
 
 function sendJson(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
@@ -654,6 +669,7 @@ async function startCall() {
     endUi();
     const m = String(e && e.message || '');
     if (m === 'no-key') setStatus('المكالمة مش متاحة دلوقتي: الخدمة مش متظبطة.', 'err');
+    else if (m === 'busy') setStatus('الخط مشغول دلوقتي. جرب تاني بعد دقيقتين، أو كلمنا على واتساب.', 'warn');
     else if (m === 'token') setStatus('المكالمة مش متاحة دلوقتي. جرب تاني بعد شوية.', 'err');
     else setStatus('مش قادر أفتح المكالمة. جرب تاني.', 'err');
   }
