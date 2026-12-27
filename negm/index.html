@@ -797,6 +797,31 @@ function setupMessage(minimal) {
   };
 }
 
+const GREETING = 'دي مكالمة تجريبية ببيانات نموذجية. أهلاً بيك في عيادة نجم، تحب تحجز ميعاد؟';
+/* The opening line is a fixed string per clinic, not something the model writes.
+   A generated first sentence is the one line a clinic hears every time, and a stray
+   word from another language in it ends the call. To add a clinic: add its name and
+   its greeting to CLINICS, nothing else. */
+function speakGreeting(line) {
+  try {
+    if (!('speechSynthesis' in window)) return false;
+    const voices = window.speechSynthesis.getVoices() || [];
+    const ar = voices.filter(function (v) { return /^ar/i.test(v.lang || ''); });
+    if (!ar.length) return false;
+    const u = new SpeechSynthesisUtterance(line);
+    u.lang = 'ar-EG'; u.voice = ar[0]; u.rate = 0.98;
+    window.speechSynthesis.cancel(); window.speechSynthesis.speak(u);
+    return true;
+  } catch (e) { return false; }
+}
+function sayGreeting(line) {
+  bubble(line, 'bot');
+  if (speakGreeting(line)) return;
+  sendJson({ clientContent: {
+    turns: [{ role: 'user', parts: [{ text: '[قل هذه الجملة حرفياً بالعامية المصرية، من غير أي كلمة زيادة، ومن غير أي لغة تانية: ' + line + ']' }] }],
+    turnComplete: true
+  }});
+}
 function handleMessage(raw) {
   let msg;
   try { msg = JSON.parse(raw); } catch (e) { return; }
@@ -808,10 +833,7 @@ function handleMessage(raw) {
   if (msg.setupComplete) {
     gotSetup = true;
     setStatus('متصل. اتكلم عادي.', '');
-    sendJson({ clientContent: {
-      turns: [{ role: 'user', parts: [{ text: '[بداية المكالمة: المتصل رفع السماعة. ابدأ انت بالافتتاحية القصيرة، وأول جملة فيها لازم تكون بالحرف: «دي مكالمة تجريبية ببيانات نموذجية» وبعدها كمّل الافتتاحية.]' }] }],
-      turnComplete: true
-    }});
+    sayGreeting(GREETING);
     return;
   }
   lastServerAt = Date.now();
@@ -1087,3 +1109,4 @@ document.addEventListener('visibilitychange', () => {
 </script>
 </body>
 </html>
+
