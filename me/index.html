@@ -1033,6 +1033,9 @@ loadStatus();
   /* a key was once kept in localStorage with no expiry and no way to remove it from
      the page. The relay mints the pass now, so nothing needs a key here: purge it. */
   try { localStorage.removeItem('gemini_key'); } catch (e) {}
+  /* a reload is a new person at the tablet: nothing from the last one stays, so the
+     copy button cannot hand patient A's words to patient B before a call starts. */
+  clearLog();
   hideSetup(); return;   // the relay holds the key, there is nothing to ask for
   const before = tokenCache;
   prefetchToken();
