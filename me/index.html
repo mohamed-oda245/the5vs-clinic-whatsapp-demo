@@ -750,6 +750,36 @@ function setupMessage(minimal) {
   };
 }
 
+/* The opening line is the first thing a caller hears, so it is a fixed string and not
+   something the model writes. A generated greeting drifted into another language once,
+   and one stray word in sentence one ends a demo. If the device has an Arabic voice the
+   page speaks this itself; if it does not, the model is asked to say this exact sentence
+   and nothing else. Either way the words on screen are these words. */
+const GREETING = 'أهلاً يا محمد، معاك المساعد الصوتي. تحب نتكلم في إيه؟';
+function speakGreeting() {
+  try {
+    if (!('speechSynthesis' in window)) return false;
+    const voices = window.speechSynthesis.getVoices() || [];
+    const ar = voices.filter(function (v) { return /^ar/i.test(v.lang || ''); });
+    if (!ar.length) return false;
+    const u = new SpeechSynthesisUtterance(GREETING);
+    u.lang = 'ar-EG';
+    u.voice = ar[0];
+    u.rate = 0.98;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(u);
+    return true;
+  } catch (e) { return false; }
+}
+function sayGreeting() {
+  bubble(GREETING, 'bot');
+  if (speakGreeting()) { markVoice('bot'); return; }
+  sendJson({ clientContent: {
+    turns: [{ role: 'user', parts: [{ text: '[قل هذه الجملة حرفياً بالعامية المصرية، من غير أي كلمة زيادة، ومن غير أي لغة تانية: ' + GREETING + ']' }] }],
+    turnComplete: true
+  }});
+}
+
 function handleMessage(raw) {
   let msg;
   try { msg = JSON.parse(raw); } catch (e) { return; }
@@ -767,10 +797,7 @@ function handleMessage(raw) {
       resuming = false;
       recap();
     } else {
-      sendJson({ clientContent: {
-        turns: [{ role: 'user', parts: [{ text: '[بداية المكالمة: المتصل رفع السماعة. ابدأ انت بالافتتاحية القصيرة.]' }] }],
-        turnComplete: true
-      }});
+      sayGreeting();
     }
     return;
   }
