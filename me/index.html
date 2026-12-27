@@ -677,12 +677,14 @@ async function getAuth() {
      Worker checks the pass server to server before it opens the call. */
   let d = {};
   let ok = false;
+  let busy = false;
   try {
     const r = await fetch(RELAY_ORIGIN + '/api/ticket?c=me', { cache: 'no-store' });
     ok = r.ok;
     d = await r.json().catch(() => ({}));
-    if (!ok && d && d.error === 'busy') { setStatus('الخط مشغول دلوقتي. جرب تاني بعد دقيقتين.', 'warn'); throw new Error('busy'); }
+    if (!ok && d && d.error === 'busy') busy = true;
   } catch (e) {}
+  if (busy) { setStatus('الخط مشغول دلوقتي. جرب تاني بعد دقيقتين.', 'warn'); throw new Error('busy'); }
   if (ok && d && d.t && d.s) {
     T.tokenMs = Math.round(performance.now() - t0);
     return { param: 'pass', value: RELAY_URL + '?t=' + encodeURIComponent(d.t) + '&s=' + encodeURIComponent(d.s) + '&c=me' };
