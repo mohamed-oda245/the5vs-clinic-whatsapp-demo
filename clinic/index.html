@@ -470,6 +470,7 @@ async function getAuth() {
   const t0 = performance.now();
   let d = {};
   let ok = false;
+  let busy = false;
   try {
     /* the pass comes from the relay's own origin, so this page needs no function
        of its own: no /api/ticket on Vercel, no /api/token, nothing to mint here. */
@@ -478,12 +479,13 @@ async function getAuth() {
     const r = await fetch(RELAY_ORIGIN + '/api/ticket?c=' + encodeURIComponent(clinic.id), { cache: 'no-store' });
     ok = r.ok;
     d = await r.json();
-    if (!ok && d && d.error === 'busy') {
-      setStatus('الخط مشغول دلوقتي. جرب تاني بعد دقيقتين، أو كلمنا على واتساب.', 'warn');
-      throw new Error('busy');
-    }
+    if (!ok && d && d.error === 'busy') busy = true;
   } catch (e) {}
   T.tokenMs = Math.round(performance.now() - t0);
+  if (busy) {
+    setStatus('الخط مشغول دلوقتي. جرب تاني بعد دقيقتين، أو كلمنا على واتساب.', 'warn');
+    throw new Error('busy');
+  }
   if (!ok || !d || !d.t || !d.s) {
     setStatus('المكالمة مش متاحة دلوقتي: السيرفر مش قادر يطلع تصريح اتصال.', 'err');
     throw new Error('ticket');
