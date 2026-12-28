@@ -124,13 +124,13 @@
   <section class="pricecard">
     <h2>السعر</h2>
     <div class="card-body">
-      <p class="lead">700 جنيه في الشهر، وبيغطي لحد 20 حجز.</p>
-      <p class="lead">كل حجز زيادة بعد العشرين: 40 جنيه.</p>
-      <p class="lead">وأقصى حاجة تدفعها في الشهر: 2,900 جنيه، مهما كترت الحجوزات.</p>
-      <p class="fine">مفيش رسوم تأسيس، ومفيش مبلغ مقدم.</p>
+      <p class="lead"><span data-clinic-num>700</span> <span data-clinic-unit>جنيه في الشهر</span>، وبيغطي لحد 20 حجز.</p>
+      <p class="lead" data-clinic-term="1">كل حجز زيادة بعد العشرين: 40 جنيه.</p>
+      <p class="lead" data-clinic-term="2">وأقصى حاجة تدفعها في الشهر: 2,900 جنيه، مهما كترت الحجوزات.</p>
+      <p class="fine" data-clinic-term="3">مفيش رسوم تأسيس، ومفيش مبلغ مقدم.</p>
       <p class="fine">أول أسبوعين من غير الـ700: بتدفع 40 جنيه على كل حجز بيعمله المساعد، وبس.</p>
       <p class="fine">بعد كده الفاتورة شهرية، وتقدر توقف في أي وقت. مفيش عقد بيقفّل عليك.</p>
-      <p class="fine">والسعر ثابت سنة لو بدأت قبل 31 يناير.</p>
+      <p class="fine" data-clinic-term="4">والسعر ثابت سنة لو بدأت قبل 31 يناير.</p>
       <p class="fine">الحجز اللي بيتحسب هو ميعاد كامل سجّله المساعد: الخدمة، الفرع، اليوم، الوقت، الاسم، والرقم. كل حجز ليه رقم في لوحة المتابعة، وتشوفه بنفسك. لو حجز مش حقيقي، قول خلال 7 أيام وبيتشال من الفاتورة.</p>
       <p class="fine">أكتر من فرع على نفس الرقم مش بيزود الاشتراك. الحجوزات هي اللي بتتحسب.</p>
       <p class="fine">الرقم المكتوب هو الرقم اللي بتدفعه. مفيش مفاوضة ومفيش مفاجآت في الفاتورة.</p>
@@ -183,17 +183,17 @@
   var num = document.querySelector('[data-clinic-num]');
   if (!num) return;
   var unit = document.querySelector('[data-clinic-unit]');
-  var terms = document.querySelector('[data-clinic-terms]');
+  var terms = document.querySelectorAll('[data-clinic-term]');
   fetch('prices.json').then(function (r) { return r.json(); }).then(function (p) {
     var c = p.clinic_assistant, L = c.ar;
     num.textContent = c.monthly_egp.toLocaleString('en-US');
-    unit.textContent = L.currency_unit + ' ' + L.per_month;
-    terms.textContent = L.terms.join(' \u00b7 ');
-  }).catch(function () {
-    num.textContent = '';
-    if (terms) terms.textContent = '\u0627\u0633\u0623\u0644\u0646\u0627 \u0639\u0644\u0649 \u0648\u0627\u062a\u0633\u0627\u0628';
-  });
-})();
+    if (unit) unit.textContent = L.currency_unit + ' ' + L.per_month;
+    for (var i = 0; i < terms.length; i++) {
+      var n = parseInt(terms[i].getAttribute('data-clinic-term'), 10);
+      if (L.terms && L.terms[n]) terms[i].textContent = L.terms[n];
+    }
+  }).catch(function () {});
+})()
 </script>
 </body>
 </html>
