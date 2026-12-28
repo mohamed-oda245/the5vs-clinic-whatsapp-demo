@@ -184,7 +184,7 @@
   if (!num) return;
   var unit = document.querySelector('[data-clinic-unit]');
   var terms = document.querySelector('[data-clinic-terms]');
-  fetch('https://the5vs-site.vercel.app/prices.json').then(function (r) { return r.json(); }).then(function (p) {
+  fetch('prices.json').then(function (r) { return r.json(); }).then(function (p) {
     var c = p.clinic_assistant, L = c.ar;
     num.textContent = c.monthly_egp.toLocaleString('en-US');
     unit.textContent = L.currency_unit + ' ' + L.per_month;

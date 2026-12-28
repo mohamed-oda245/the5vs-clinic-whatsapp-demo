@@ -1,0 +1,37 @@
+{
+  "updated": "2026-12-28",
+  "source": "the5vs-clinic-assistant-pricing",
+  "clinic_assistant": {
+    "setup_egp": 0,
+    "monthly_egp": 700,
+    "lock_months": 12,
+    "lock_deadline": "2027-01-31",
+    "first_invoice_days": 0,
+    "ar": {
+      "currency_unit": "جنيه",
+      "per_month": "في الشهر",
+      "terms": [
+        "700 جنيه في الشهر لحد 20 حجز",
+        "40 جنيه لكل حجز زيادة",
+        "أقصى حاجة 2,900 في الشهر",
+        "مفيش رسوم تأسيس ولا مبلغ مقدم",
+        "السعر ثابت سنة لو بدأت قبل 31 يناير"
+      ]
+    },
+    "en": {
+      "currency_unit": "EGP",
+      "per_month": "a month",
+      "terms": [
+        "700 EGP a month up to 20 bookings",
+        "40 EGP for each booking above that",
+        "Never more than 2,900 EGP a month",
+        "No setup fee and no deposit",
+        "The price is fixed for a year if you start before 31 January"
+      ]
+    },
+    "included_bookings": 20,
+    "per_extra_booking_egp": 40,
+    "monthly_cap_egp": 2900,
+    "first_weeks_free_of_monthly": 2
+  }
+}
