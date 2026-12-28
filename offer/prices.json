@@ -11,10 +11,10 @@
       "currency_unit": "جنيه",
       "per_month": "في الشهر",
       "terms": [
-        "700 جنيه في الشهر لحد 20 حجز",
-        "40 جنيه لكل حجز زيادة",
-        "أقصى حاجة 2,900 في الشهر",
-        "مفيش رسوم تأسيس ولا مبلغ مقدم",
+        "700 جنيه في الشهر، وبيغطي لحد 20 حجز",
+        "كل حجز زيادة بعد العشرين: 40 جنيه",
+        "وأقصى حاجة تدفعها في الشهر: 2,900 جنيه، مهما كترت الحجوزات",
+        "مفيش رسوم تأسيس، ومفيش مبلغ مقدم",
         "السعر ثابت سنة لو بدأت قبل 31 يناير"
       ]
     },
@@ -22,10 +22,10 @@
       "currency_unit": "EGP",
       "per_month": "a month",
       "terms": [
-        "700 EGP a month up to 20 bookings",
-        "40 EGP for each booking above that",
-        "Never more than 2,900 EGP a month",
-        "No setup fee and no deposit",
+        "700 EGP a month, which covers up to 20 bookings",
+        "Each booking above the twentieth: 40 EGP",
+        "The most you pay in a month: 2,900 EGP, however many bookings",
+        "No setup fee, and no deposit",
         "The price is fixed for a year if you start before 31 January"
       ]
     },
